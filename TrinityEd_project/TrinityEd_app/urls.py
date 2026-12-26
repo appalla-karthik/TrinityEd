@@ -1,7 +1,14 @@
 from django.urls import path
-from . import views
+from . import views, monitor_views, interventions
+from .screening import analytics, screening
 
 urlpatterns = [
+    path("interventions/", interventions.interventions, name="interventions"),
+    path("screening/history/", monitor_views.timeline, name="risk_timeline"),
+    path("screening/monitor/", monitor_views.monitor, name="risk_monitor"),
+    path("screening/outcome/<int:pk>/", monitor_views.outcome, name="risk_outcome"),
+    path("screening/analytics/", analytics, name="analytics"),
+    path("screening/", screening, name="screening"),
     path('', views.home, name='home'),
     path('mentor_dashboard/<int:student_id>/', views.mentor_dashboard, name='mentor_dashboard'),
     path('mentor_dashboard/', views.mentor_dashboard, name='mentor_dashboard'),
@@ -18,6 +25,5 @@ urlpatterns = [
     path('students/', views.student_list, name='student_list'),
     path('chatbot/', views.chatbot_view, name='chatbot'),
     path("chatbot_api/", views.chatbot_api, name="chatbot_api"),
-    path('get_gemini_key/', views.get_gemini_key, name='get_gemini_key'),
     path('cancel-session/<int:session_id>/', views.cancel_session, name='cancel_session'),
 ]

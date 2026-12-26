@@ -1,0 +1,50 @@
+.welcome {
+  position: fixed;
+  inset: 16px 5vw 118px;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  overflow: auto;
+  font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+.welcome > div {
+  width: min(100%,1080px);
+  background: #f8fbffd6;
+  padding: clamp(10px,1.5vw,20px);
+  border-radius: 34px;
+  box-shadow: inset 0 1px 0 #fffe,0 25px 60px #151c3b3b;
+  backdrop-filter: blur(32px);
+  container-type: inline-size;
+}
+.welcome .portal .campus {
+  min-height: clamp(300px,35cqw,400px);
+  padding: clamp(24px,4cqw,54px);
+  background-image: linear-gradient(90deg,#e2efffee,#e1edffc2 33%,transparent 62%),url(../student/campus.png);
+}
+.welcome .portal h1 { font-size: clamp(42px,6cqw,74px); margin: 12px 0; }
+.welcome .campus-copy > p { font-size: clamp(16px,1.8cqw,21px); max-width: 355px; color: #384e70; }
+.welcome .campus-copy img { width: 54px; }
+.welcome-actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+.welcome-actions .secondary { background: #ffffffd9; }
+.welcome-actions a { min-width: 110px; }
+.welcome:has(+ .mac-window[style*="display: block"]) { visibility: hidden; }
+.window-content { container-type: inline-size; background: #f6f8fc; }
+.window-content .portal .widget p { color: #526078; margin-top: 8px; }
+.window-content .portal .widget img { width: 48px; margin-bottom: 12px; }
+.window-content .welcome-actions { margin: 0; }
+@container (max-width: 620px) {
+  .welcome .portal .campus {
+    min-height: 376px;
+    background-position: 75% bottom;
+    background-image: linear-gradient(180deg,#e5f1ff 0%,#dfecfff2 47%,#e6efff55 78%,transparent),url(../student/campus.png);
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 20px;
+  }
+  .welcome .portal .campus-copy { max-width: 100%; }
+  .welcome .welcome-actions a { min-width: 0; padding-inline: 12px; }
+}
+@media(max-height: 510px) {
+  .welcome .portal .campus { min-height: 0; }
+  .welcome .campus-copy img { display: none; }
+}

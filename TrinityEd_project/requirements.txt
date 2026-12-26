@@ -1,25 +1,11 @@
-asgiref==3.8.1  # upgraded for Python 3.13 compatibility, ASGI support for Django
-Django==5.2.3  # Latest stable Django version
-numpy>=2.2.5  # Numerical computing foundation
-pandas>=2.3.1  # Data manipulation and analysis
-librosa>=0.11.0  # Audio processing
-torch>=2.7.1  # Machine learning framework
-transformers>=4.53.2  # NLP models
-scikit-learn>=1.6.1  # Machine learning utilities
-scipy>=1.15.2  # Scientific computing
-matplotlib>=3.7.2  # Data visualization
-requests==2.32.3  # HTTP requests
-pytz>=2025.2  # Time zone support
-sqlparse==0.5.3  # SQL parsing for Django
-psutil>=7.0.0  # System and process utilities
-pillow>=11.1.0  # Image processing
-pydantic>=2.11.4  # Data validation
-pydantic_core>=2.33.2  # Pydantic core utilities
-annotated-types==0.7.0  # Type hinting for Pydantic
-typing_extensions==4.12.2  # Type system backports
-tzdata>=2025.2  # Time zone database
-gunicorn==22.0.0  # WSGI HTTP server for Django
-python-dotenv==1.1.1  # Load .env files
-django-jazzmin==3.0.1  # Enhanced Django admin interface
+Django>=5.2.3,<5.3
+django-jazzmin==4.4.0
+whitenoise>=6.9,<7
+python-dotenv>=1.1,<2
+pillow>=11.1
+requests>=2.32
 openai==1.77.0
-whitenoise==6.9.0  # Static file serving middleware
+pandas==2.3.3
+numpy>=2.2.5,<3
+scikit-learn==1.7.2
+gunicorn>=22; platform_system != "Windows"

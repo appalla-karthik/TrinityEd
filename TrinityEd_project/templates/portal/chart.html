@@ -1,0 +1,7 @@
+<section class="widget">
+  <h2>{{ title }}</h2>
+  <div class="graph">
+    <canvas data-labels="{{ labels|force_escape }}" data-values="{{ values }}" data-kind="{{ kind }}" data-color="{{ color }}" data-unit="{{ unit }}" role="img" aria-label="{{ title }}"></canvas>
+    <p class="placeholder" hidden><span class="material-icons" aria-hidden="true">insights</span>No records yet</p>
+  </div>
+</section>

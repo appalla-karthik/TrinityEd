@@ -1,0 +1,39 @@
+<section id="riskCenter" hidden data-history="{% url 'risk_timeline' %}" data-outcome="{% url 'risk_outcome' 0 %}">
+  <nav class="screen-nav">
+    <button id="riskBack"><span aria-hidden="true" class="material-icons">chevron_left</span><span>Overview</span></button>
+  </nav>
+  <header class="risk-head tools">
+    <div><h1 id="riskTitle"></h1><p id="riskSubtitle"></p></div>
+    <div class="tools">
+      <select id="timelineStudent" aria-label="Student history"></select>
+      <button class="secondary" id="reloadRisk" aria-label="Refresh results" title="Refresh results"><span class="material-icons">refresh</span></button>
+    </div>
+  </header>
+  <div class="widget" role="status" id="riskNotice" hidden></div>
+  <div id="historyPanel" hidden>
+    <section class="widget history-chart">
+      <div class="panel-head"><h2>Risk score over time</h2><span id="historySource" class="badge"></span></div>
+      <div class="history-hero"><strong id="lastRisk"></strong><span class="badge" id="riskChange"></span></div>
+      <div class="risk-plot"><canvas id="riskChart" role="img" aria-label="Screening score and review cutoff in save order"></canvas></div>
+      <div class="risk-key"><span>Score</span><span>Review cutoff</span><span>Review flagged</span></div>
+    </section>
+    <div class="history-grid">
+      <section class="widget"><h2>Screenings</h2><p>Choose a point or a record to inspect it.</p><div id="riskList"></div></section>
+      <section class="widget" id="riskDetail" aria-live="polite"></section>
+    </div>
+    <section class="widget" id="timelinePlans" hidden></section>
+    <section class="widget" id="outcomeCard">
+      <div class="panel-head"><h2>Verified outcome</h2><span class="badge">Local validation</span></div>
+      <p id="outcomeNote"></p>
+      <form id="outcomeForm" hidden>
+        <div class="tools">
+          <label>Result at normal course duration<select name="result" required><option value="">Select result</option><option value="dropout">Dropout</option><option value="graduate">Graduate</option><option value="enrolled">Still enrolled</option></select></label>
+          <label>Observed on<input type="date" required name="observed_on"></label>
+        </div>
+        <label><input type="checkbox" required name="verified" value="yes"> I verified this outcome against the official academic record. Only an administrator can correct it.</label>
+        <button class="primary">Record verified outcome</button>
+        <p role="status" id="outcomeStatus"></p>
+      </form>
+    </section>
+  </div>
+</section>

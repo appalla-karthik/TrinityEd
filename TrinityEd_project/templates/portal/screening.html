@@ -1,0 +1,120 @@
+<section id="screening" hidden data-url="{% url 'screening' %}" data-overview="{{ request.path }}">
+  <div class="screen-nav">
+    <button id="screenBack"><span class="material-icons" aria-hidden="true">chevron_left</span>Overview</button>
+    <div class="segmented" role="group" aria-label="Data source">
+      <button data-mode="single" aria-pressed="true">Individual</button>
+      <button data-mode="csv" aria-pressed="false">Import CSV</button>
+    </div>
+  </div>
+  <div class="screen-title">
+    <h1>Dropout screening</h1>
+    <p>For mentor review · UCI 697 benchmark · Validate locally before acting on scores.</p>
+  </div>
+  <div id="singleScreen" class="screen-columns">
+    <section class="widget">
+      <div class="panel-head"><h2>Academic record</h2><button id="tryExample" class="text-button">Try example</button></div>
+      <label class="student-choice">Student
+        <select id="screenStudent">
+          <option value="">Choose a student</option>
+          <option value="demo">Example · Preview only</option>
+          {% for row in risk_data %}<option value="{{ row.student_id }}" data-semester="{{ row.semester|default:'' }}">{{ row.student_name }} · ID {{ row.student_id }}{% if row.semester %} · S{{ row.semester }}{% endif %}</option>{% endfor %}
+        </select>
+      </label>
+      <form id="academicForm" autocomplete="off" hidden>
+        {% csrf_token %}
+        <div class="term-switch">
+          <span>Records through</span>
+          <div class="segmented" role="group" aria-label="Last observed semester">
+            <button type="button" data-term="1" aria-pressed="true">Sem 1</button>
+            <button type="button" data-term="2" aria-pressed="false">Sem 2</button>
+          </div>
+        </div>
+        {% for title, fields in screening_form.groups %}
+          <fieldset class="screen-fields" {% if forloop.last %}id="secondTerm" disabled hidden{% endif %}>
+            <legend>{{ title }}</legend>
+            {% for field in fields %}<label>{{ field.label }}{{ field }}</label>{% endfor %}
+          </fieldset>
+        {% endfor %}
+        <p class="muted">Use figures from the selected period. Enter 0 only for an observed zero.</p>
+        <button class="secondary" type="submit">Refresh preview</button>
+      </form>
+    </section>
+    <div class="screen-side">
+      <section class="widget" id="waiting">
+        <span class="screen-mark material-icons" aria-hidden="true">insights</span>
+        <h2>Live prediction</h2>
+        <p id="screenHint" role="status">Choose a student or try an example. Previewing a score won’t change any records.</p>
+      </section>
+      <div id="prediction" hidden>
+        <section class="widget score-panel">
+          <div class="score-head"><span class="badge" id="screenState"></span><span id="scoreTerm"></span></div>
+          <div class="score-body">
+            <div class="score-ring"><strong id="screenScore"></strong><small>out of 100</small></div>
+            <div><h2 id="screenLevel"></h2><p id="screenDecision"></p><p id="screenCutoff"></p></div>
+          </div>
+          <div id="screenChecks"></div>
+          <button class="primary" id="saveScreen" disabled>Save record &amp; update alerts</button>
+        </section>
+        <section class="widget" id="counterfactual">
+          <button id="cfToggle" aria-expanded="false" aria-controls="cfBody">
+            <span class="material-icons cf-icon" aria-hidden="true">alt_route</span>
+            <span>Counterfactual AI<small>Find the smallest changes to reach a target</small></span>
+            <span class="material-icons push" aria-hidden="true">expand_more</span>
+          </button>
+          <div id="cfBody" hidden>
+            <form id="cfForm">
+              <div class="cf-options">
+                <label>Score below <input id="cfTarget" type="number" min="1" max="99" required></label>
+                <label>Allow changes to
+                  <select id="cfMode">
+                    <option value="both">Units and grade</option>
+                    <option value="units">Units passed only</option>
+                    <option value="grade">Mean grade only</option>
+                  </select>
+                </label>
+                <button class="primary">Find paths</button>
+              </div>
+            </form>
+            <div id="cfResult" aria-live="polite"></div>
+            <p class="muted" id="cfLimits"></p>
+            <details><summary>How the search works</summary>
+              <p>Only the latest semester can vary. We keep all earlier, financial and enrollment inputs fixed. Pass counts are whole units within the enrollment and evaluation limits. We keep the observed grade or try higher half-point grades from 10 to 20 with at least one pass.</p>
+              <p>We minimize extra passes divided by enrolled units plus grade gain divided by 20. Equal costs favor fewer edited fields, then lower scores. These hypothetical inputs explain the model. They do not change the record or predict the effect of an intervention.</p>
+            </details>
+          </div>
+        </section>
+        <section class="widget explanation">
+          <div class="panel-head"><h2>What shaped this score?</h2><span class="badge">SHAP</span></div>
+          <p id="narrative"></p>
+          <div class="effect-key"><span>↓ Lower score</span><span>Higher score ↑</span></div>
+          <div id="topEffects"></div>
+          <p class="muted">Bars show model contributions in log-odds. They describe associations, not causes or guaranteed outcomes.</p>
+          <details><summary>SHAP waterfall</summary>
+            <p>Start at the training baseline. Each step adds a contribution to the log-odds.</p>
+            <div id="waterfall"></div>
+          </details>
+          <details><summary>All factors &amp; calculation</summary><p id="equation"></p><div id="allEffects"></div></details>
+          <details><summary>Global SHAP · UCI test set</summary><p id="globalNote"></p><div id="globalEffects"></div></details>
+          <details id="comparePanel"><summary>Compare a saved record</summary>
+            <select id="compareStudent" aria-label="Comparison student"></select>
+            <div id="comparison" aria-live="polite"></div>
+          </details>
+        </section>
+      </div>
+    </div>
+  </div>
+  <section id="csvScreen" class="widget" hidden>
+    <div class="panel-head"><h2>Import academic records</h2><a href="{% url 'screening' %}?template=1" download>Download CSV template ↓</a></div>
+    <p>Use the numeric ID shown in Individual. Use Yes or No for financial fields at enrollment. Enter admission and prior grades out of 200 and semester means out of 20.</p>
+    <p>Include all semester 1 values. Leave all six semester 2 cells empty if unavailable. Existing semester 2 records can’t be replaced with semester 1 alone.</p>
+    <form class="tools" id="importForm">
+      <label>UTF-8 CSV · Up to 500 students, 1 MB<input type="file" name="file" accept=".csv,text/csv" required></label>
+      <button class="secondary">Preview import</button>
+    </form>
+    <p id="csvStatus" role="status"></p>
+    <div id="csvPreview" hidden>
+      <div class="table-scroll"><table><thead><tr><th>Student ID</th><th>Name</th><th>Record</th><th>Semester</th><th>Score / 100</th><th>Review</th></tr></thead><tbody></tbody></table></div>
+      <button class="primary" id="saveImport">Save all &amp; update alerts</button>
+    </div>
+  </section>
+</section>

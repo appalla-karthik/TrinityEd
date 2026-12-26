@@ -1,0 +1,5 @@
+{% extends "accounts/window.html" %}
+{% block title %}Reset requested{% endblock %}
+{% block heading %}Check your email{% endblock %}
+{% block intro %}If your email matches an active account, you’ll receive a link to reset your password.{% endblock %}
+{% block footer %}<a href="{% url 'login' %}">Back to sign in</a>{% endblock %}

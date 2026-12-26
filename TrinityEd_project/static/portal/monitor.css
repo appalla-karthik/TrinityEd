@@ -1,0 +1,86 @@
+.risk-launch, #riskCenter, #historyPanel, #monitorPanel,.history-grid,#auditRows {display:grid;gap:var(--gap);grid-template-columns:minmax(0,1fr)}
+.risk-launch,#auditRows {grid-template-columns:repeat(2,minmax(0,1fr))}
+.risk-launch button {border-radius:18px;background:linear-gradient(120deg,#e5f4ff,#fafaff);box-shadow:0 1px 3px #22335709,0 0 0 1px #23395e0e;display:flex;align-items:center;gap:13px;padding:16px 20px;text-align:left;font-size:16px;font-weight:640;letter-spacing:-.025em}
+.risk-launch button+button {background:linear-gradient(120deg,#ebe8ff,#fafcff)}
+.risk-launch button:hover {box-shadow:0 3px 14px #22335714,0 0 0 1px #407af940}
+.risk-launch small,#riskList small {display:block;font-size:12px;font-weight:450;letter-spacing:0;color:var(--secondary);margin-top:3px}
+.risk-launch .material-icons:first-child {font-size:24px;border-radius:12px;padding:8px;background:linear-gradient(145deg,#43bbff,#1671f9);color:white;box-shadow:0 3px 8px #2488fb30}
+.risk-launch button+button .material-icons:first-child {background:linear-gradient(145deg,#ad91ff,#6b4de4)}
+.risk-launch .push {color:#7986a3}
+:is(#riskCenter,#cohort) .widget {padding:clamp(16px,1.9cqw,25px)}
+:is(#riskCenter,#cohort) .panel-head,.risk-head {flex-wrap:wrap;justify-content:space-between;gap:10px}
+:is(#riskCenter,#cohort) .tools {min-width:0;max-width:100%}
+:is(#riskCenter,#cohort) h1 {font-size:clamp(25px,2.7cqw,37px);font-weight:680;letter-spacing:-.045em;line-height:1.1}
+:is(#riskCenter,#cohort) h3 {font-size:15px;font-weight:620;margin:15px 0 6px}
+:is(#riskCenter,#cohort) p {font-size:13px;color:var(--secondary);margin-top:6px;line-height:1.5}
+:is(#riskCenter,#cohort) select,#outcomeForm input[type=date] {display:block;min-width:0;max-width:100%;padding:8px 11px;color:#304166;background:#ffffffda;border:1px solid #d5dff0;border-radius:10px;font-weight:500;font-size:13px}
+:is(#riskCenter,#cohort) .segmented {width:auto;flex-wrap:nowrap}
+#riskBack {display:flex;align-items:center;margin-left:-7px;color:var(--blue);font-weight:560}
+.history-grid {grid-template-columns:minmax(220px,.83fr) minmax(0,1.8fr);align-items:start}
+:is(#riskCenter,#cohort) .history-chart {background:linear-gradient(117deg,#fdfefe 40%,#eaf3ff 82%,#eeeaff)}
+.history-hero,.risk-key,.risk-line,#riskList button,.safety-checks summary,#driftRows summary {display:flex;align-items:center;gap:10px;justify-content:space-between}
+.history-hero,.risk-key {flex-wrap:wrap;justify-content:start}
+.history-hero strong {font-size:clamp(28px,3.1cqw,42px);letter-spacing:-.045em;font-weight:660}
+.risk-plot {position:relative;height:clamp(165px,18cqw,244px);margin:12px 0;cursor:pointer}
+.risk-key {font-size:12px;color:#51607a;justify-content:center;gap:8px 18px}
+.risk-key span::before {content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#2188fd;margin-right:6px}
+.risk-key span:nth-child(2)::before {background:none;border-radius:0;width:15px;border-top:2px dashed #8997ac;height:4px}
+.risk-key span:last-child::before {background:#ec7b3f}
+#riskList {max-height:410px;overflow:auto;margin-top:14px;scrollbar-width:thin;padding:3px}
+#riskList button {text-align:left;padding:12px 10px;width:100%;border-radius:12px;font-weight:600;font-size:14px}
+#riskList button:hover {background:#f5f8fd}
+#riskList button[aria-pressed=true] {background:#e8f2ff;color:#155bb9}
+.risk-line {font-size:13px;padding:6px 0;color:#414e68}
+.risk-line b {font-weight:570;text-align:right}
+.risk-insight,#gapNote {margin:15px 0;padding:14px 16px;background:linear-gradient(115deg,#edf6ff,#f0efff);font-size:13px;border-radius:13px;color:#244875}
+:is(#riskCenter,#cohort) summary, #screening .safety-checks summary {font-size:14px;font-weight:600;color:#344a6b}
+.safety-checks {margin-top:14px;padding-top:12px;border-top:1px solid var(--hairline)}
+.safety-checks summary::after,#driftRows summary::after {content:"+";font-weight:500;color:var(--blue);font-size:18px}
+.safety-checks[open] summary::after,#driftRows details[open] summary::after {content:"−"}
+.safety-checks .badge,#driftRows .badge {margin-left:auto}
+#screening #screenChecks button {margin-top:10px}
+#screening .safety-checks .risk-caution,:is(#riskCenter,#cohort) .risk-caution {color:#984319}
+#outcomeForm label {display:block;margin:12px 0;font-size:13px;min-width:0}
+#outcomeForm :is(input,select) {margin-top:5px}
+#outcomeForm input {accent-color:var(--blue)}
+:is(#riskCenter,#cohort) #monitorStats {background:linear-gradient(110deg,#e3f5ff,#e8efff,#efeaff)}
+.monitor-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0}
+.monitor-grid div {display:flex;flex-direction:column;justify-content:space-between;font-size:13px;color:#465877;font-weight:530}
+.monitor-grid strong {font-size:clamp(25px,2.7cqw,36px);line-height:1.22;color:#20365c;font-weight:670;letter-spacing:-.04em}
+:is(#riskCenter,#cohort) .risk-sections {gap:8px}
+.risk-sections button {border-radius:20px;padding:7px 15px;background:#e8edf5;font-size:13px;font-weight:550;color:#495b78}
+.risk-sections button[aria-pressed=true] {background:#1475ea;color:white;box-shadow:0 2px 6px #2474f22e}
+#auditRows article {margin-top:14px;background:#f6f8fc;border-radius:16px;padding:16px 20px}
+:is(#riskCenter,#cohort) #auditRows h3 {margin-top:0}
+.audit-track {height:8px;background:#e6ebf5;border-radius:12px;margin-bottom:9px}
+.audit-track span {display:block;height:100%;background:linear-gradient(95deg,#479afd,#1575fb);border-radius:12px}
+.audit-track.fpr span {background:#e78749}
+.audit-track.flag span {background:#8368ea}
+#driftRows {margin:12px 0}
+#driftRows details {border-top:1px solid var(--hairline);padding:11px 0}
+#validationInfo progress {width:100%;margin:16px 0 6px}
+.model-code {font-family:ui-monospace,Consolas,monospace}
+@container(max-width:805px){
+  .risk-launch,.history-grid,#auditRows {grid-template-columns:minmax(0,1fr)}
+  #riskList {max-height:210px}
+  .monitor-grid {grid-template-columns:1fr 1fr}
+  :is(#riskCenter,#cohort) .segmented button {padding:6px 9px}
+  .risk-launch button {padding:13px}
+}
+@container(max-width:460px){
+  :is(#riskCenter,#cohort) .tools {gap:7px}
+  .risk-head>.tools {width:100%}
+  :is(#riskCenter,#cohort) #timelineStudent,:is(#riskCenter,#cohort) #monitorFilters {flex:1}
+  :is(#riskCenter,#cohort) select {padding:7px}
+  :is(#riskCenter,#cohort) .risk-sections button {padding:6px 10px;font-size:12px}
+  :is(#riskCenter,#cohort) .risk-sections {display:grid;grid-template-columns:1fr 1fr}
+  #screening .safety-checks summary {flex-wrap:wrap;gap:5px;font-size:13px}
+  :is(#riskCenter,#cohort) .safety-checks summary {flex-wrap:wrap}
+  .risk-launch button {font-size:14px;gap:10px}
+  .risk-launch small {font-size:11px}
+}
+
+#analyticsLab #cohort .widget {padding:16px;background:#f8faff}
+#cohort .cohort-tools {margin:16px 0}
+#cohort select {max-width:100%}
+#timelinePlans button {margin:6px 8px 0 0}

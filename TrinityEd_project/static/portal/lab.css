@@ -1,0 +1,84 @@
+/* Mentor tools share the portal's window, typography and native controls. */
+#screening #counterfactual {padding:16px 20px; scroll-margin:12px;}
+#cfToggle {display:flex;align-items:center;gap:12px;text-align:left;width:100%;font-size:16px;font-weight:650;letter-spacing:-.02em}
+#cfToggle small {display:block;color:var(--secondary);font-size:12px;font-weight:450;letter-spacing:0}
+.cf-icon {padding:8px;border-radius:12px;background:linear-gradient(145deg,#9b83fc,#6143db);color:#fff}
+#cfToggle[aria-expanded=true] .push {transform:rotate(180deg)}
+.cf-options {display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:18px 0 12px}
+.cf-options label:first-child {flex:1 0 85px}
+.cf-options label:nth-child(2) {flex:2 1 155px}
+#screening .cf-options :is(input,select,button){height:39px}
+#cfResult {display:grid;gap:10px;color:#484e70;font-size:13px}
+.cf-plan {background:#f5f6fb;padding:8px 16px;border-radius:15px}
+.cf-plan:first-of-type {background:linear-gradient(110deg,#e1f7f7,#e8efff);color:#183757}
+.cf-total {font-size:clamp(22px,2.3cqw,29px);font-weight:670;letter-spacing:-.045em;margin-bottom:4px}
+#screening #cfLimits {font-size:12px;margin:13px 0}
+#analyticsLab,#labMain,.lab-view {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--gap)}
+#analyticsLab .lab-title {justify-content:space-between}
+#analyticsLab h1 {font-size:clamp(26px,2.8cqw,38px);font-weight:690;letter-spacing:-.045em;line-height:1.1}
+#analyticsLab p {font-size:13px;color:var(--secondary);margin-top:7px}
+#analyticsLab button:is(#labBack,#labReset){display:flex;align-items:center;color:var(--blue);font-size:14px;font-weight:550}
+#labBack {margin-left:-7px}
+#analyticsLab .segmented {width:auto;flex-wrap:nowrap}
+#analyticsLab .segmented button {font-size:13px;white-space:nowrap}
+#analyticsLab .widget {padding:clamp(16px,1.65cqw,23px)}
+#analyticsLab .panel-head {flex-wrap:wrap;gap:8px}
+#analyticsLab .lab-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(112deg,#e0f3ff,#e6eeff 50%,#ede7ff);padding-inline:0}
+.lab-stats div {padding-inline:clamp(14px,2cqw,32px);font-size:13px;font-weight:550;color:#4b5c79}
+.lab-stats div+div {border-left:1px solid #4a679627}
+.lab-stats strong {display:block;color:#1c365e;font-size:clamp(24px,2.55cqw,37px);letter-spacing:-.045em;line-height:1.24;margin-top:3px}
+#labValue {font-size:clamp(27px,2.6cqw,36px);font-weight:630;letter-spacing:-.04em}
+.lab-control .tools {margin:14px 0}
+#labCut {display:block;width:100%;cursor:pointer;accent-color:#087bfa}
+.lab-control .factor-label {color:var(--secondary);font-size:12px}
+#analyticsLab #labImpact {font-size:14px;font-weight:560;color:var(--ink);margin-top:14px}
+#labMatrix {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 11px}
+#labMatrix div {display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;background:#dcf6ef;color:#06695c;font-size:13px;font-weight:550;padding:11px 15px;border-radius:13px}
+#labMatrix .incorrect {background:#fff0e4;color:#9e481f}
+#labMatrix strong {font-size:24px;line-height:1.3;letter-spacing:-.03em}
+#labBench td {font-size:13px}
+#labBench .badge {margin-left:7px}
+#labBench :is(td,th) {padding:11px 9px}
+#labBench tr:first-child td {font-weight:600;color:#234f9c}
+#analyticsLab .lab-source {margin:0;padding:0 5px;line-height:1.6}
+.fold-title {font-size:13px;font-weight:550;margin:15px 0 6px}
+.fold-strip {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.fold-strip span {color:#173b71;text-align:center;border-radius:8px;font-size:13px;font-weight:550;padding:8px 0}
+#analyticsLab #labVariance {margin-top:16px}
+#analyticsLab .lab-shap-row {display:grid;align-items:center;width:100%;text-align:left;grid-template-columns: minmax(165px,23%) 1fr 90px;gap:10px;font-size:13px;padding:7px 8px;border-radius:8px}
+#analyticsLab .lab-legend {margin:14px 0 3px;color:#52627d;background:#f3f6fb;font-size:12px}
+.lab-legend span:nth-child(2) {text-align:center}
+.lab-shap-row :last-child:not(i) {text-align:right}
+.lab-shap-row:hover {background:#f0f6ff}
+.lab-track {position:relative;display:block;background:#f1f5fa;border-radius:8px;height:14px}
+.lab-track::after {content:"";position:absolute;left:50%;height:100%;width:1px;background:#60769c66}
+.lab-track i {position:absolute;top:50%;transform:translateY(-50%);border-radius:4px;background:#7584d1}
+.lab-track .spread {height:2px}
+.lab-track .quartile {height:9px;background:linear-gradient(90deg,#1eb69c,#5676ea)}
+.lab-track .median {width:9px;height:9px;transform:translate(-50%,-50%);z-index:1;background:#183f7c;border:1px solid white}
+#analyticsLab :is(#shapReadout,#corrReadout) {padding:10px 13px;border-radius:11px;background:#edf4ff;color:#284778;font-weight:500}
+.corr-scroll {overflow:auto;max-height:62vh;margin-top:12px}
+#heatmap {display:grid;grid-template-columns:190px repeat(var(--n),minmax(26px,1fr));gap:3px;font-size:12px;max-width:960px}
+#heatmap span {display:flex;justify-content:center;align-items:center;background:white;padding:4px 0}
+#heatmap .corr-name {justify-content:start;position:sticky;left:0;z-index:1}
+#heatmap button {border-radius:5px;min-height:27px}
+#heatmap button:is(:hover,:focus) {outline:2px solid #324474;outline-offset:-2px}
+@container(max-width:780px) {
+  #analyticsLab .pair {grid-template-columns:minmax(0,1fr)}
+  #analyticsLab .lab-shap-row {grid-template-columns:130px 1fr 68px;padding-inline:0;gap:6px;font-size:12px}
+  #heatmap {grid-template-columns:115px repeat(var(--n),28px)}
+}
+@container(max-width:570px) {
+  #analyticsLab .lab-stats {grid-template-columns:1fr 1fr;row-gap:15px}
+  .lab-stats div:nth-child(3) {border:0}
+  #analyticsLab .segmented button {font-size:12px;padding:6px 8px}
+  #analyticsLab .lab-title .segmented {width:100%}
+  #analyticsLab .lab-title button {flex:1}
+  #analyticsLab .lab-shap-row {grid-template-columns:1fr auto}
+  .lab-track,.lab-legend span:nth-child(2) {grid-column:1/-1;grid-row:2}
+  .fold-strip span {font-size:11px}
+  #analyticsLab .lab-title .segmented {flex-wrap:wrap}
+  #labMatrix div {display:grid;gap:2px;font-size:12px;padding:10px}
+  #screening #counterfactual {padding:14px}
+  .cf-options button {width:100%}
+}

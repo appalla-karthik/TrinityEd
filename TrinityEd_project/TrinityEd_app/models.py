@@ -1,7 +1,7 @@
-from django.db import models
+from django.db import models, transaction, router
+from django.core.exceptions import ValidationError
+from .utils.dropout import UNITS
 from django.conf import settings
-from django.db.models.signals import post_save
-from django.dispatch import receiver
 from django.core.validators import MaxValueValidator, MinValueValidator
 from accounts.models import User
 from datetime import date
@@ -34,14 +34,6 @@ class Student(models.Model):
 
     def __str__(self):
         return self.name or (self.user.username if self.user else "Unknown Student")
-
-
-# Automatically create sample data for new students
-@receiver(post_save, sender=Student)
-def create_sample_data_for_student(sender, instance, created, **kwargs):
-    if created:
-        Performance.objects.create(student=instance, test_name="Initial Test", subject="Math", score=80)
-        Attendance.objects.create(student=instance, date=date.today(), status="Present", percentage=100)
 
 
 # ----------------- Attendance -----------------
@@ -165,7 +157,7 @@ class CounsellingSession(models.Model):
         blank=True,
         limit_choices_to={'role': 'mentor'}
     )
-    scheduled_time = models.DateTimeField(null=True, blank=True)
+    scheduled_time = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(
         max_length=20,
@@ -176,3 +168,109 @@ class CounsellingSession(models.Model):
 
     def __str__(self):
         return f"{self.name} - {self.scheduled_time.date() if self.scheduled_time else 'Not Scheduled'} ({self.status})"
+
+
+class AcademicSnapshot(models.Model):
+    student = models.OneToOneField(Student, primary_key=True, related_name="academic_snapshot",
+                                   on_delete=models.CASCADE)
+    admission_grade = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(200)])
+    prior_grade = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(200)])
+    fees_current = models.BooleanField("Tuition fees current at enrollment")
+    debtor = models.BooleanField("Outstanding debt at enrollment")
+    scholarship = models.BooleanField("Scholarship at enrollment")
+    s1_credited = models.PositiveSmallIntegerField()
+    s1_enrolled = models.PositiveSmallIntegerField()
+    s1_evaluations = models.PositiveSmallIntegerField()
+    s1_approved = models.PositiveSmallIntegerField()
+    s1_grade = models.FloatField(validators=[MinValueValidator(0), MaxValueValidator(20)])
+    s1_without_evaluations = models.PositiveSmallIntegerField()
+    s2_credited = models.PositiveSmallIntegerField(null=True, blank=True)
+    s2_enrolled = models.PositiveSmallIntegerField(null=True, blank=True)
+    s2_evaluations = models.PositiveSmallIntegerField(null=True, blank=True)
+    s2_approved = models.PositiveSmallIntegerField(null=True, blank=True)
+    s2_grade = models.FloatField(null=True, blank=True, validators=[MinValueValidator(0), MaxValueValidator(20)])
+    s2_without_evaluations = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    @property
+    def semester(self):
+        return 2 if self.s2_enrolled is not None else 1
+
+    def clean(self):
+        super().clean()
+        second = [getattr(self, f"s2_{key}") is not None for key in UNITS]
+        if any(second) and not all(second):
+            raise ValidationError("Provide all semester two inputs or leave the entire semester blank.")
+        for n in (1, 2):
+            enrolled = getattr(self, f"s{n}_enrolled")
+            for key, label in (("approved", "approvals"), ("credited", "credited units")):
+                count = getattr(self, f"s{n}_{key}")
+                if isinstance(enrolled, int) and isinstance(count, int) and count > enrolled:
+                    raise ValidationError(f"Semester {n} {label} exceed enrolled units.")
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        with transaction.atomic(using=kwargs.get("using") or router.db_for_write(type(self), instance=self)):
+            super().save(*args, **kwargs)
+
+
+class RiskEvent(models.Model):
+    # One immutable observation for each distinct saved snapshot or model transition.
+    snapshot = models.ForeignKey(AcademicSnapshot, on_delete=models.CASCADE, related_name="events")
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    semester = models.PositiveSmallIntegerField()
+    version = models.CharField(max_length=64)
+    source = models.CharField(max_length=24)
+    score = models.FloatField()
+    cutoff = models.FloatField()
+    inputs = models.JSONField()
+    baseline = models.FloatField()
+    effects = models.JSONField()
+    checks = models.JSONField(null=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["snapshot", "-id"], name="snapshot_history"),
+                   models.Index(fields=["semester", "version", "snapshot"], name="risk_monitor")]
+
+
+class RiskOutcome(models.Model):
+    STATES = (("dropout", "Dropout"), ("graduate", "Graduate"), ("enrolled", "Enrolled"))
+    snapshot = models.OneToOneField(AcademicSnapshot, primary_key=True, on_delete=models.CASCADE,
+                                    related_name="outcome")
+    result = models.CharField(max_length=12, choices=STATES)
+    observed_on = models.DateField()
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)
+
+    def clean(self):
+        from django.utils import timezone
+        if self.observed_on and self.observed_on > timezone.localdate():
+            raise ValidationError("The outcome date cannot be in the future.")
+        if self.observed_on and self.snapshot_id and not RiskEvent.objects.filter(
+                snapshot_id=self.snapshot_id, recorded_at__date__lt=self.observed_on).exists():
+            raise ValidationError("Use an outcome date later than a saved screening.")
+
+
+class Intervention(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name="interventions")
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    baseline = models.ForeignKey(RiskEvent, on_delete=models.SET_NULL, null=True, related_name="plans")
+    followup = models.ForeignKey(RiskEvent, on_delete=models.SET_NULL, null=True, related_name="reviews")
+    kind = models.CharField(max_length=30)
+    title = models.CharField(max_length=120)
+    reason = models.TextField()
+    action = models.TextField(max_length=600)
+    created_at = models.DateTimeField(auto_now_add=True)
+    due = models.DateField(db_index=True)
+    started_at = models.DateTimeField(null=True)
+    closed_at = models.DateTimeField(null=True)
+    status = models.CharField(max_length=16, default="planned", choices=[
+        ("planned","Planned"), ("active","In progress"), ("completed","Completed"), ("cancelled","Cancelled")])
+    outcome = models.CharField(max_length=24, blank=True, choices=[
+        ("improved","Improved"), ("unchanged","No change"), ("declined","Declined"),
+        ("unknown","Not yet assessed")])
+    notes = models.TextField(max_length=600, blank=True)
+    revision = models.PositiveIntegerField(default=1)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["student", "kind"],
+            condition=models.Q(closed_at__isnull=True), name="one_open_support_per_kind")]

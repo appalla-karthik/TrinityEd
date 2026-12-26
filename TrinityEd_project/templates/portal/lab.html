@@ -1,0 +1,87 @@
+<section id="analyticsLab" hidden data-url="{% url 'analytics' %}">
+  <nav class="screen-nav" aria-label="Model selection">
+    <button id="labBack"><span class="material-icons" aria-hidden="true">chevron_left</span>Overview</button>
+    <div class="segmented" role="group" aria-label="Semester">
+      <button data-lab-term="1">Sem 1</button><button data-lab-term="2">Sem 2</button>
+    </div>
+  </nav>
+  <header class="tools lab-title">
+    <div><h1>ML Analytics Lab</h1><p id="labSample" role="status">Loading benchmark…</p></div>
+    <div class="segmented" role="group" aria-label="Analysis">
+      <button data-lab-view="decision">Performance</button>
+      <button data-lab-view="validation">Validation</button>
+      <button data-lab-view="features">Features</button>
+    </div>
+  </header>
+  <div id="labMain" hidden>
+    <div id="decision" class="lab-view">
+      <div class="lab-stats widget" id="labStats" aria-live="polite"></div>
+      <div class="pair">
+        <section class="widget lab-control">
+          <div class="panel-head"><h2><label for="labCut">Review threshold</label></h2><button id="labReset">Reset</button></div>
+          <div class="tools"><output for="labCut" id="labValue"></output><span class="badge" id="cutLabel"></span></div>
+          <input id="labCut" type="range" min="1" max="99" step="1">
+          <div class="factor-label"><span>More reviews</span><span>Fewer reviews</span></div>
+          <p id="labImpact"></p>
+          <p>Sandbox only. Screening and alerts keep their saved cutoff.</p>
+        </section>
+        <section class="widget">
+          <div class="panel-head"><h2>Confusion matrix</h2><span class="badge" id="matrixTotal"></span></div>
+          <div id="labMatrix"></div>
+          <p>Dropout is the positive class. Green cells are correct predictions.</p>
+        </section>
+      </div>
+      <div class="pair">
+        <section class="widget">
+          <div class="panel-head"><h2>ROC curve</h2><span class="badge" id="labAUC"></span></div>
+          <div class="graph"><canvas id="labRoc" role="img" aria-label="True positive rate against false positive rate"></canvas></div>
+          <p>Dashed line shows chance performance. The dot marks the selected cutoff.</p>
+        </section>
+        <section class="widget">
+          <div class="panel-head"><h2>Precision–recall</h2><span class="badge" id="labAP"></span></div>
+          <div class="graph"><canvas id="labPr" role="img" aria-label="Precision against recall"></canvas></div>
+          <p>AP is average precision. The dashed line marks the dropout rate in the test set.</p>
+        </section>
+      </div>
+    </div>
+    <div id="validation" class="lab-view" hidden>
+      {% include 'portal/cohort.html' %}
+      <section class="widget">
+        <div class="panel-head"><h2>Algorithm comparison</h2><span class="badge">Cutoff 50 / 100</span></div>
+        <p>All four models use the same inputs, split and fixed cutoff. The deployed model uses a different review threshold in Performance.</p>
+        <div class="table-scroll"><table id="labBench">
+          <thead><tr><th>Algorithm</th><th>CV F1 ± SD</th><th>Test accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC AUC</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </section>
+      <div class="pair">
+        <section class="widget"><h2>Five-fold validation</h2>
+          <p>F1 on each stratified training fold. Higher is better.</p>
+          <div id="labFolds"></div>
+          <p id="labVariance"></p>
+        </section>
+        <section class="widget">
+          <div class="panel-head"><h2>Calibration</h2><span class="badge" id="labBrier"></span></div>
+          <div class="graph"><canvas id="labCal" role="img" aria-label="Observed dropout rate against mean predicted score"></canvas></div>
+          <p>Gradient boosting · Ten equal-width score bins. The diagonal means perfect calibration. A lower Brier score is better.</p>
+        </section>
+      </div>
+    </div>
+    <div id="features" class="lab-view" hidden>
+      <section class="widget">
+        <h2>SHAP summary</h2>
+        <p>Test-set contributions in log-odds, ranked by mean absolute effect. The line spans the 5th–95th percentiles. The box shows the middle 50% and the dot marks the median.</p>
+        <div class="lab-shap-row lab-legend"><span>Feature</span><span>← Lower risk · Higher risk →</span><span>Mean |SHAP|</span></div>
+        <div id="labShap"></div>
+        <p id="shapReadout" aria-live="polite"></p>
+      </section>
+      <section class="widget">
+        <h2>Feature correlations</h2>
+        <p>Training set · Pearson r from −1 (orange) to +1 (blue). Select any cell to inspect a pair.</p>
+        <p id="corrReadout" aria-live="polite"></p>
+        <div class="corr-scroll"><div id="heatmap"></div></div>
+      </section>
+    </div>
+    <p class="lab-source">UCI 697 · Dropout vs graduate or enrolled at normal course duration. These results reuse the original benchmark split. Validate on a later local cohort before deployment. Associations do not establish causality.</p>
+  </div>
+</section>

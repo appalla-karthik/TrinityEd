@@ -1,0 +1,4 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'desktop/window.css' %}">
+<script>if (window !== window.top) document.documentElement.classList.add("embedded-app");</script>
+<script type="module" src="{% static 'desktop/window.js' %}"></script>

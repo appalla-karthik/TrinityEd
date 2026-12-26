@@ -1,0 +1,126 @@
+/* Keep the original glass, icon artwork and 70px resting size. */
+#dock {
+  --size: 70px;
+  --bottom: max(16px, env(safe-area-inset-bottom));
+  position: fixed;
+  z-index: 1000;
+  bottom: var(--bottom);
+  left: 50%;
+  width: max-content;
+  padding: 8px 14px;
+  border-radius: 20px;
+  transform: translateX(-50%);
+  transition: transform 290ms cubic-bezier(.22,.75,.2,1);
+  user-select: none;
+}
+#dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.18);
+  box-shadow: 0 12px 28px rgba(0,0,0,.3);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  transform: scaleX(var(--spread,1));
+}
+#dock ul { display:flex; list-style:none; margin:0; padding:0; }
+#dock .app { position:relative; width:var(--size); height:var(--size); flex:none; }
+#dock .dock-exit { margin-left: 12px; }
+#dock .dock-exit::before {
+  content:""; position:absolute; width:1px; left:-6px; top:10%; bottom:10%;
+  background:#fffc; opacity:.5; box-shadow:1px 0 #171a372b;
+}
+#dock a {
+  display:block;
+  width:100%;
+  height:100%;
+  border-radius:14px;
+  transform-origin:center bottom;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+#dock a:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#dock img { width:100%; height:100%; border-radius:14px; display:block; transition:filter 160ms; }
+#dock a:is(:hover,:focus-visible) img { filter:drop-shadow(0 0 10px #ffffffab); }
+#dock a:active img { filter:brightness(.8); }
+#dock .tooltip {
+  position:absolute; bottom:calc(100% + 13px); left:50%; transform:translate(-50%,4px);
+  opacity:0; pointer-events:none; transition:opacity 120ms,transform 120ms;
+  background:rgba(0,0,0,.7); padding:6px 10px; border-radius:8px;
+  font-size:13px; font-weight:500; color:white; white-space:nowrap;
+}
+#dock a:focus-visible .tooltip { opacity:1; transform:translateX(-50%); }
+@media (hover:hover) and (pointer:fine) {
+  #dock a:hover .tooltip { opacity:1; transform:translateX(-50%) scale(var(--inverse,1)); transform-origin:bottom center; }
+}
+#dock .indicator {
+  position:absolute; bottom:-6px; left:50%; transform:translateX(-50%); pointer-events:none;
+  width:6px; height:6px; background:white; border-radius:50%;
+  box-shadow:0 0 5px #ffffffc9; opacity:0; transition:opacity .18s;
+}
+#dock .running .indicator { opacity:.58; }
+#dock .active .indicator { opacity:1; }
+#dock .minimized .indicator { opacity:1; background:transparent; border:1.5px solid white; }
+#dock .loading .indicator { opacity:.85; animation:loading-app .65s alternate infinite; }
+@keyframes loading-app { to { opacity:.25; } }
+#dock.tucked:not(.revealed):not(:has(:focus-visible)) {
+  transform:translate(-50%,calc(100% + var(--bottom) + 20px));
+  pointer-events:none;
+}
+.dock-edge { position:fixed; inset:auto 0 0; height:9px; z-index:999; touch-action:none; }
+.dock-edge[hidden] { display:none; }
+@media (pointer:coarse) {
+  .dock-edge { height:calc(22px + env(safe-area-inset-bottom)); }
+  .dock-edge::after { content:""; position:absolute; bottom:6px; left:40%; width:20%; height:4px; border-radius:9px; background:#7779; }
+}
+@media(max-width:540px) {
+  #dock { padding:7px 8px; border-radius:17px; }
+  #dock .dock-exit { margin-left:8px; }
+  #dock .dock-exit::before { left:-4px; }
+  #dock .indicator { width:5px; height:5px; bottom:-5px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #dock, #dock * { transition:none !important; animation:none !important; }
+}
+
+#dock.overflowing ul {
+  max-width:calc(100vw - 50px);
+  overflow-x:auto;
+  scrollbar-width:none;
+  padding-block:7px;
+  margin-block:-7px;
+  overscroll-behavior-x:contain;
+}
+#dock.overflowing .tooltip { clip-path:inset(100%); }
+
+/* Student PNGs have different transparent margins. Fit their painted bounds
+   to one rounded square, leaving the link and magnification target full size. */
+#dock .dock-tile {
+  display: block;
+  position: absolute;
+  inset: 5%;
+  overflow: hidden;
+  border-radius: 22%;
+  box-shadow: 0 1px 2px #20163230;
+  transition: box-shadow .16s;
+}
+#dock .dock-tile img {
+  position: absolute;
+  max-width: none;
+  border-radius: 0;
+  width: var(--art-width);
+  height: var(--art-height);
+  left: var(--art-left);
+  top: var(--art-top);
+}
+#dock .dock-tile img[src$="/StudentDashboard.png"] { --art-width: 126%; --art-height: 114%; --art-left: -12.6%; --art-top: -7%; }
+#dock .dock-tile img[src$="/Progress.png"] { --art-width: 113%; --art-height: 111%; --art-left: -6.5%; --art-top: -10.5%; }
+#dock .dock-tile img[src$="/Counselling.png"] { --art-width: 112%; --art-height: 114%; --art-left: -3.5%; --art-top: -8%; }
+#dock .dock-tile img[src$="/chatbot.png"] { --art-width: 115%; --art-height: 114%; --art-left: -7.5%; --art-top: -7%; }
+#dock .dock-tile img[src$="/Resources.png"] { --art-width: 122%; --art-height: 116%; --art-left: -9.5%; --art-top: -9%; }
+#dock .dock-tile img[src$="/logout.png"] { --art-width: 111%; --art-height: 116%; --art-left: -6%; --art-top: -9.5%; }
+#dock a:is(:hover,:focus-visible) .dock-tile { box-shadow: 0 0 10px #ffffffab; }

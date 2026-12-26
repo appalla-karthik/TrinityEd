@@ -1,0 +1,24 @@
+{% load static %}
+<div class="desk-bar">
+  <div class="desk-controls">
+    <button type="button" id="btnClose" class="btnClose" aria-label="Close window" title="Close window"></button>
+    <button type="button" id="btnMinimize" class="btnMinimize" aria-label="Minimize window" title="Minimize window"></button>
+    <button type="button" id="btnMaximize" class="btnMaximize" aria-label="Maximize window" aria-expanded="false" aria-controls="deskActions" title="Maximize window"></button>
+  </div>
+  <button type="button" id="windowTitle" class="windowTitle" title="Window options" aria-controls="deskActions" aria-expanded="false">
+    <img width="22" height="22" alt="" src="{% static icon %}">
+    <span>{{ title }}{% if request.resolver_match.url_name == 'mentor_dashboard' and student %} · {{ student.user.username }}{% endif %}</span>
+  </button>
+  {% if request.resolver_match.url_name == 'student' %}{% include "window_notifications.html" %}{% endif %}
+</div>
+<div id="deskActions" class="deskActions" role="group" aria-label="Window options" hidden>
+  <button type="button" data-action="maximize">Maximize <kbd>Alt ↑</kbd></button>
+  <button type="button" data-action="restore">Restore size <kbd>Alt ↓</kbd></button>
+  <hr>
+  <button type="button" data-action="left">Tile left</button>
+  <button type="button" data-action="right">Tile right</button>
+  <button type="button" data-action="center">Center window</button>
+  <hr>
+  <button type="button" data-action="minimize">Minimize <kbd>Alt M</kbd></button>
+  <button type="button" data-action="close">Close</button>
+</div>

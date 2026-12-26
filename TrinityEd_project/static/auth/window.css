@@ -1,0 +1,170 @@
+* { box-sizing: border-box; }
+:root {
+  font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  color: #181d30;
+  color-scheme: light;
+  --blue: #005ccd;
+  --muted: #515970;
+  --line: rgb(38 40 75 / 12%);
+  --gutter: 40px;
+}
+body {
+  margin: 0;
+  display: flex;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 32px 16px;
+  background: #939fe8;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url(lake.png) center center / cover;
+}
+button, input { font: inherit; color: inherit; }
+button { border: none; padding: 0; background: none; cursor: pointer; }
+a { text-decoration: none; color: var(--blue); font-weight: 600; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid #1779ed; outline-offset: 3px; }
+svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.window {
+  margin: auto;
+  width: min(100%, 438px);
+  border-radius: 24px;
+  background: linear-gradient(140deg, rgb(255 255 255 / 86%), rgb(245 247 255 / 75%));
+  border: 1px solid #ffffffca;
+  box-shadow: 0 32px 80px -18px #14123261, 0 6px 14px #0c13351a, 0 0 0 1px #20203620, inset 0 1px #fff9;
+  -webkit-backdrop-filter: blur(36px) saturate(145%);
+  backdrop-filter: blur(36px) saturate(145%);
+}
+.signup { width: min(100%, 546px); }
+.toolbar {
+  height: 46px;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  position: relative;
+}
+.brand { font-size: 14px; letter-spacing: -.3px; color: #47485f; }
+.controls { position: absolute; left: 14px; display: flex; }
+.controls > * { display: grid; place-items: center; width: 21px; height: 32px; text-decoration: none; }
+.controls span {
+  width: 13px;
+  height: 13px;
+  display: grid;
+  place-content: center;
+  border-radius: 50%;
+  color: transparent;
+  box-shadow: inset 0 0 0 1px #0001;
+  font: bold 12px/1 Arial, sans-serif;
+}
+.red span { background: #ff5e57; }
+.yellow span { background: #ffbd2e; }
+.green span { background: #26c840; font-size: 10px; }
+.controls:hover span, .controls :focus-visible span { color: #0009; }
+.window.collapsed { margin-bottom: 0; width: min(100%, 290px); }
+.collapsed .toolbar { border: none; }
+.window.expanded { width: min(100%, 720px); --gutter: clamp(22px, 8vw, 90px); }
+header { text-align: center; padding: 31px var(--gutter) 25px; }
+.app-icon { display: block; margin: 0 auto 16px; filter: drop-shadow(0 6px 8px #244aca30); }
+h1 { margin: 0; font-size: 30px; font-weight: 680; line-height: 1.18; letter-spacing: -1.15px; }
+p { margin: 7px 0 0; color: var(--muted); }
+form { padding: 0 var(--gutter); display: grid; gap: 17px; }
+.field { min-width: 0; }
+.label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; flex-wrap: wrap; margin-bottom: 7px; }
+label { font-size: 14px; font-weight: 600; letter-spacing: -.16px; }
+.label-row a { font-size: 13px; font-weight: 500; }
+.entry { position: relative; display: flex; align-items: center; }
+.symbol { position: absolute; left: 14px; color: #70788c; pointer-events: none; }
+input {
+  width: 100%;
+  min-width: 0;
+  height: 47px;
+  padding: 0 12px 0 42px;
+  border: 1px solid #252c532f;
+  border-radius: 12px;
+  background: #ffffffc9;
+  box-shadow: inset 0 1px 3px #14204d07, 0 1px #fff8;
+}
+.entry:has(.reveal) input { padding-right: 42px; }
+input::placeholder { color: #777e91; opacity: 1; }
+input:focus { background: white; outline: none; border-color: #287de4; box-shadow: 0 0 0 3px #2686f539; }
+input[aria-invalid=true] { border-color: #cd474c; }
+.reveal { position: absolute; right: 2px; width: 40px; height: 40px; color: #626b82; border-radius: 10px; }
+.reveal svg { vertical-align: middle; }
+.reveal:hover { color: var(--blue); }
+.reveal:not(.visible) .slash { display: none; }
+.primary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  min-height: 47px;
+  margin-top: 6px;
+  border: 1px solid #075ece;
+  background: linear-gradient(#248aff, #0865df);
+  border-radius: 12px;
+  box-shadow: inset 0 1px #ffffff50, 0 4px 9px #004ba82e;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+}
+.primary svg { width: 17px; stroke-width: 2; }
+.primary:hover { filter: brightness(.95); }
+.primary:active { filter: brightness(.88); }
+footer {
+  margin: 26px var(--gutter) 0;
+  border-top: 1px solid var(--line);
+  text-align: center;
+  color: var(--muted);
+  padding: 21px 0 26px;
+  font-size: 14px;
+}
+footer a { margin-left: 2px; }
+.hint, .error, .notice { color: var(--muted); font-size: 13px; margin-top: 6px; overflow-wrap: anywhere; }
+.notice, .error { color: #9e1826; }
+.notice { padding: 10px 12px; background: #fff0f0; border-radius: 10px; margin: 0; }
+ul { list-style: none; padding: 0; margin: 0; }
+.signup header { padding-block: 23px 19px; }
+.signup .app-icon { width: 60px; height: 60px; margin-bottom: 12px; }
+.signup form { gap: 14px; }
+.signup input { height: 44px; font-size: 14px; }
+.signup footer { margin-top: 21px; padding-block: 17px 21px; }
+.pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+@media (max-width: 560px), (max-height: 690px) {
+  :root { --gutter: 24px; }
+  body { padding-block: 16px; }
+  header, .signup header { padding-block: 18px; }
+  .app-icon, .signup .app-icon { width: 58px; height: 58px; margin-bottom: 10px; }
+  h1 { font-size: 26px; }
+  footer { padding-block: 16px 20px; margin-top: 20px; }
+}
+@media (max-width: 560px) {
+  .window, .window.expanded { --gutter: clamp(16px, 5vw, 24px); }
+  .passwords { grid-template-columns: 1fr; }
+  input, .signup input { font-size: 16px; }
+  .names .symbol { display: none; }
+  .names input { padding-left: 12px; }
+  .signup form, .pair { gap: 12px; }
+  .toolbar { height: 42px; }
+  .label-row { margin-bottom: 5px; }
+  body::before { background-position: 32% center; }
+}
+@media (max-width: 350px) {
+  .names { grid-template-columns: 1fr; }
+  .controls { left: 8px; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .window { background: #f4f5fa; }
+}
+
+@media (min-width: 561px) and (max-height: 765px) {
+  body:has(.signup) { padding-block: 14px; }
+  .signup header { padding-block: 14px; }
+  .signup .app-icon { width: 54px; height: 54px; margin-bottom: 9px; }
+  .signup form { gap: 12px; }
+  .signup footer { margin-top: 16px; padding-block: 14px 16px; }
+}

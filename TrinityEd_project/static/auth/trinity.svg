@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="tile" x2=".28" y2="1">
+      <stop stop-color="#6bdfff"/><stop offset=".48" stop-color="#2785fb"/><stop offset="1" stop-color="#3046d9"/>
+    </linearGradient>
+    <linearGradient id="page" x2=".9" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#c4e5ff"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#072fd4" stop-opacity=".4"/>
+    </linearGradient>
+  </defs>
+  <path d="M50 1C12 1 1 8 1 43v14c0 35 11 42 49 42s49-7 49-42V43C99 8 88 1 50 1Z" fill="url(#tile)" stroke="url(#edge)" stroke-width="2"/>
+  <path d="M3 45Q25 68 97 31C96 7 81 2 49 2S3 7 3 45" fill="white" opacity=".11"/>
+  <path d="M16 36Q35 35 50 45Q65 35 84 36V73Q65 71 50 80Q35 71 16 73Z" fill="#132eab" opacity=".36"/>
+  <path d="M16 33Q33 32 50 42Q67 32 84 33V69Q67 67 50 76Q33 67 16 69Z" fill="#a5d8ff"/>
+  <path d="M21 28Q39 29 48.7 38V71Q38 63 21 64Z" fill="url(#page)"/>
+  <path d="M79 28Q61 29 51.3 38V71Q62 63 79 64Z" fill="white"/>
+  <path d="M61 32V51l5-5 5 2V29Z" fill="#ffad39"/>
+</svg>

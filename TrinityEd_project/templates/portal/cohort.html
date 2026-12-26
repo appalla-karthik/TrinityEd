@@ -1,0 +1,41 @@
+<details class="widget" id="cohort" data-monitor="{% url 'risk_monitor' %}">
+  <summary>Model checks · Fairness, data drift &amp; local outcomes</summary>
+  <div class="tools cohort-tools">
+    <label for="monitorDays">Local screenings</label>
+    <select id="monitorDays" aria-label="Saved date range"><option value="0">All time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select>
+    <button class="secondary" id="reloadChecks">Refresh</button>
+  </div>
+  <p id="cohortStatus" role="status" hidden></p>
+  <div id="monitorPanel" hidden>
+    <div class="widget" id="monitorStats"></div>
+    <div class="tools risk-sections" role="group" aria-label="Monitoring view">
+      <button data-check="audit">Fairness</button><button data-check="drift">Data drift</button>
+      <button data-check="validation">Local validation</button><button data-check="models">Versions</button>
+    </div>
+    <section class="widget" id="auditView">
+      <div class="panel-head"><h2>Subgroup performance</h2><select id="auditGroup" aria-label="Compare group"></select></div>
+      <p id="auditNote"></p>
+      <div id="auditRows"></div>
+      <div id="gapNote"></div>
+      <p>Recall counts detected dropouts among actual dropouts. False positive rate counts unnecessary flags among other students. Gaps describe this sample and cannot establish fairness or discrimination.</p>
+    </section>
+    <section class="widget" id="driftView" hidden>
+      <h2>Input distribution shift</h2><p id="driftNote"></p>
+      <div id="driftRows"></div>
+      <p>Population Stability Index (PSI) compares local inputs against the training distribution. Review from 0.10 and investigate from 0.25. These are monitoring heuristics. Small cohorts can fluctuate. A shift alone does not prove a loss of accuracy.</p>
+    </section>
+    <section class="widget" id="validationView" hidden>
+      <h2>Verified local results</h2><div id="validationInfo"></div>
+      <p>One prediction per student, selected from the records in this window strictly before the verified outcome date. Graduation and continued enrollment count as negative. Dropout counts as positive.</p>
+      <p>Record verified outcomes in the student’s timeline. Metrics only cover students with known outcomes and may be affected by selection bias.</p>
+    </section>
+    <section class="widget" id="modelsView" hidden>
+      <h2>Model history</h2><p>Full history for this semester, across all dates. A version identifies the exported model file, including the SHAP reference.</p><div id="modelList"></div>
+    </section>
+    <details><summary>How to interpret these checks</summary>
+      <p>Local monitoring uses the latest save per student for the chosen semester, date range and active version. Previews, example paths and counterfactuals are excluded. The fairness benchmark uses a fixed UCI test set.</p>
+      <p>Five models refitted on different training folds estimate sensitivity to training data. A split decision means at least one refit disagrees with the deployed flag. The observed range is not a confidence interval.</p>
+      <p>An input is unfamiliar if a feature lies outside its training range or its standardized distance to the closest of 24 training clusters exceeds the training 99th percentile. This is a review signal. Verify the inputs and discuss context with the student before acting.</p>
+    </details>
+  </div>
+</details>

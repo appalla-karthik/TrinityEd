@@ -1,0 +1,32 @@
+<section id="support" hidden data-url="{% url 'interventions' %}" data-scope="{% if student %}student{% else %}all{% endif %}">
+  <nav class="screen-nav">
+    <button id="supportBack"><span class="material-icons" aria-hidden="true">chevron_left</span>Overview</button>
+    <button id="supportRefresh" class="secondary"><span class="material-icons">refresh</span>Refresh</button>
+  </nav>
+  <header class="tools">
+    <div><h1>Intervention Engine</h1><p>Review the evidence, agree on support and track follow-ups.</p></div>
+    <select id="supportStudent" aria-label="Student support record"></select>
+  </header>
+  <div id="supportStatus" role="status" hidden></div>
+  <div id="supportLayout" hidden>
+    <div class="stack">
+      <section class="widget support-head">
+        <div class="tools"><h2 id="supportName"></h2><span id="supportScore" class="badge"></span></div>
+        <p id="supportNote"></p>
+        <div class="segmented" role="group" aria-label="Support plans">
+          <button data-support-tab="suggest">Suggested</button>
+          <button data-support-tab="open">Open plans</button>
+          <button data-support-tab="past">History</button>
+        </div>
+      </section>
+      <div id="supportCards" class="stack"></div>
+      <p class="muted">Suggestions follow rules using saved SHAP contributions and student records. Confirm the context with the student. Plans stay internal and send no messages.</p>
+    </div>
+    <aside class="widget">
+      <div class="panel-head"><h2>Follow-ups</h2><span class="badge" id="queueCount"></span></div>
+      <p id="queueScope"></p>
+      <div id="queueStats"></div>
+      <div id="queueList"></div>
+    </aside>
+  </div>
+</section>

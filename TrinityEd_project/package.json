@@ -1,0 +1,11 @@
+{
+  "devDependencies": {
+    "chart.js": "4.4.9",
+    "material-icons": "1.13.14",
+    "tailwindcss": "3.4.17"
+  },
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -i ./desktop.css --content \"./templates/*.html\" -o ./static/desktop/utilities.css --minify && node desktop-assets.cjs"
+  }
+}

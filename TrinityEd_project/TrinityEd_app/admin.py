@@ -1,10 +1,31 @@
 from django.contrib import admin
+from .forms import SnapshotForm
+from .models import RiskOutcome
+
+
+@admin.register(RiskOutcome)
+class OutcomeAdmin(admin.ModelAdmin):
+    list_display = ("snapshot", "result", "observed_on", "recorded_at", "recorded_by")
+    readonly_fields = ("snapshot", "recorded_at", "recorded_by")
+
+    def has_add_permission(self, request):
+        return False
+
 from django.db.models import Count, Q, FloatField, ExpressionWrapper, Avg
-from .models import CounsellingSession, Progress, Student, Attendance, Performance, Fee, Alert
+from .models import AcademicSnapshot, CounsellingSession, Progress, Student, Attendance, Performance, Fee, Alert
 
 # ----------------- Student -----------------
+class SnapshotInline(admin.StackedInline):
+    form = SnapshotForm
+    model = AcademicSnapshot
+    extra = 1
+    max_num = 1
+    verbose_name_plural = "Dropout screening (admission and prior grades /200, semester grades /20)"
+
+
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
+    inlines = [SnapshotInline]
     list_display = (
         'name',
         'user',

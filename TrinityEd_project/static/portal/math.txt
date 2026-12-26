@@ -1,0 +1,29 @@
+TrinityEd   /   Mathematics
+Algebra and geometry
+
+Solving a linear equation
+Undo the same operation on both sides to keep the equation balanced.
+3(x + 2) = 21
+Divide by 3 to get x + 2 = 7. Subtract 2 to get x = 5.
+Check by substituting 5 into the original equation.
+
+Factoring
+x² + 7x + 12 = (x + 3)(x + 4)
+Look for two numbers whose sum is 7 and whose product is 12.
+
+Geometry
+Rectangle area = length × width
+Triangle area = base × perpendicular height / 2
+Circle area = πr²
+Circle circumference = 2πr
+For a right triangle with hypotenuse c, a² + b² = c².
+
+Practice
+1. Solve 5x - 4 = 31.
+2. Factor x² + 9x + 20.
+3. A right triangle has legs of 6 cm and 8 cm. Find its area and hypotenuse.
+
+Answers
+1. x = 7
+2. (x + 4)(x + 5)
+3. 24 cm² and 10 cm

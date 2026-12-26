@@ -1,140 +1,23 @@
-{% extends "base.html" %}
-{% load static %}
-
+{% extends "portal/page.html" %}
 {% block title %}Students List | TrinityEd{% endblock %}
-
-{% block content %}
-<div id="macWindow" class="mac-window">
-  <div class="mac-header">
-    <div class="flex items-center">
-      <span id="btnClose" class="mac-btn red"></span>
-      <span id="btnMinimize" class="mac-btn yellow"></span>
-      <span id="btnMaximize" class="mac-btn green"></span>
-      <span class="ml-4 font-medium text-gray-600">Students List</span>
-    </div>
-  </div>
-
-  <main id="macContent" class="flex-1 p-8 overflow-y-auto">
-    <h1 class="text-3xl font-bold text-gray-800 mb-6">Students List</h1>
-    {% if students %}
-    <div class="overflow-x-auto">
-      <table class="min-w-full bg-white shadow-md rounded-lg overflow-hidden">
-        <thead class="bg-blue-600 text-white">
-          <tr>
-            <th class="px-6 py-3 text-left">Initial</th>
-            <th class="px-6 py-3 text-left">Name</th>
-            <th class="px-6 py-3 text-left">Enrollment Number</th>
-            <th class="px-6 py-3 text-left">Actions</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          {% for student in students %}
-          <tr class="group hover:bg-gray-50">
-            <td class="px-6 py-4 font-medium text-gray-900 flex items-center gap-3">
-              <div class="w-11 h-11 rounded-full bg-gradient-to-r from-indigo-400 to-purple-500 
-                          text-white flex items-center justify-center font-bold shadow-md 
-                          group-hover:scale-110 transition duration-300">
-                {% if student.user and student.user.username %}
-                  {{ student.user.username|first|upper }}
-                {% else %}
-                  {{ student.name|first|upper|default:'N/A' }}
-                {% endif %}
-              </div>
-            </td>
-            <td class="px-6 py-4 font-medium text-gray-900">
-              <span class="text-gray-800 text-base group-hover:text-indigo-600 transition">
-                {{ student.user.username|default:student.name|default:'Unknown' }}
-              </span>
-            </td>
-            <td class="px-6 py-4">
-              {% if student.user and student.user.enrollment_no %}
-                <span class="bg-green-100 text-green-800 px-4 py-1.5 rounded-full text-sm font-medium">
-                  {{ student.user.enrollment_no }}
-                </span>
-              {% else %}
-                <span class="bg-red-100 text-red-800 px-4 py-1.5 rounded-full text-sm font-medium">
-                  Not Enrolled
-                </span>
-              {% endif %}
-            </td>
-            <td class="px-6 py-4">
-              <a href="{% url 'student' student_id=student.id %}" class="text-blue-600 hover:underline">
-                View Dashboard
-              </a>
-            </td>
-          </tr>
-          {% empty %}
-          <tr>
-            <td colspan="4" class="px-6 py-4 text-center text-gray-500">
-              No students found.
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-    {% else %}
-    <div class="text-center py-12">
-      <p class="text-gray-500 text-lg">No students found.</p>
-    </div>
-    {% endif %}
-  </main>
-</div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-  const macWindow = document.getElementById("macWindow");
-  const macContent = document.getElementById("macContent");
-  const btnClose = document.getElementById("btnClose");
-  const btnMinimize = document.getElementById("btnMinimize");
-  const btnMaximize = document.getElementById("btnMaximize");
-
-  let isMaximized = false;
-  let isMinimized = false;
-
-  btnClose.addEventListener("click", () => {
-    macWindow.style.display = "none";
-  });
-
-  btnMinimize.addEventListener("click", () => {
-    if (!isMinimized && !isMaximized) {
-      macContent.style.display = "none";
-      macWindow.style.height = "60px";
-      macWindow.style.margin = "2rem auto";
-    } else if (isMinimized) {
-      macContent.style.display = "block";
-      macWindow.style.height = "90vh";
-      macWindow.style.margin = "2rem auto";
-    }
-    isMinimized = !isMinimized;
-    if (isMinimized) isMaximized = false;
-  });
-
-  btnMaximize.addEventListener("click", () => {
-    if (!isMaximized) {
-      macWindow.style.position = "fixed";
-      macWindow.style.top = "0";
-      macWindow.style.left = "0";
-      macWindow.style.width = "100%";
-      macWindow.style.height = "100vh";
-      macWindow.style.margin = "0";
-      macWindow.style.borderRadius = "0";
-      macContent.style.display = "block";
-    } else {
-      macWindow.style.position = "static";
-      macWindow.style.width = "90%";
-      macWindow.style.height = "90vh";
-      macWindow.style.margin = "2rem auto";
-      macWindow.style.borderRadius = "14px";
-      macContent.style.display = "block";
-    }
-    isMaximized = !isMaximized;
-    if (isMaximized) isMinimized = false;
-  });
-
-  document.addEventListener("DOMContentLoaded", () => {
-    macWindow.classList.remove("hidden");
-  });
-</script>
+{% block titlebar %}{% include 'window_titlebar.html' with title="Students List" icon="img/student.png" %}{% endblock %}
+{% block charts %}{% endblock %}
+{% block panel %}
+<header class="app-heading">
+  <span class="app-symbol" aria-hidden="true"><span class="material-icons">people</span></span>
+  <div><h1>Student directory</h1><p>{{ students|length }} student{{ students|length|pluralize }}</p></div>
+</header>
+<section class="widget filterable">
+  <div class="panel-head"><h2>Students</h2><label class="find"><span class="material-icons" aria-hidden="true">search</span><input type="search" placeholder="Search students" aria-label="Search students"></label></div>
+  {% for student in students %}
+    <article class="entry" data-record>
+      <span class="monogram" aria-hidden="true">{{ student.name|first|upper }}</span>
+      <div><a href="{% url 'student' student.pk %}">{{ student.name }}</a>
+        <p class="muted">{{ student.user.username }} · Year {{ student.year }} · ID {{ student.enrollment_no|default:student.pk }}</p>
+      </div>
+      {% if user.role == 'mentor' or user.role == 'admin' %}<a class="secondary push" href="{% url 'mentor_dashboard' student.pk %}">Screening ›</a>{% endif %}
+    </article>
+  {% empty %}{% include "portal/empty.html" with message="No students yet" icon="group" %}{% endfor %}
+  <p class="muted no-match" role="status" hidden>No matches. Try a different search.</p>
+</section>
 {% endblock %}

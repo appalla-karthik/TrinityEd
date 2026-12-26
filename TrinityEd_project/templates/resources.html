@@ -1,265 +1,43 @@
-{% extends 'base.html' %}
-{% load static %}
-
-{% block content %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Resources | TrinityEd</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-
-  <style>
-    body {
-      background: linear-gradient(135deg, #f0faff, #fdfdff, #eaf3ff);
-      background-size: 300% 300%;
-      animation: gradientShift 15s ease infinite;
-      font-family: 'Inter', system-ui, sans-serif;
-      opacity: 0;
-      animation: fadeInBody 1s forwards;
-    }
-    @keyframes gradientShift {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-    @keyframes fadeInBody { to { opacity: 1; } }
-
-    .mac-window {
-      width: 90%;
-      margin: 2rem auto;
-      height: 90vh;
-      background: rgba(255, 255, 255, 0.95);
-      border-radius: 14px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      border: 1px solid rgba(0,0,0,0.1);
-      transition: all 0.3s ease;
-    }
-    .mac-header {
-      display: flex; align-items: center;
-      padding: 8px 12px;
-      background: #f3f4f6;
-      border-bottom: 1px solid #e5e7eb;
-    }
-    .mac-btn {
-      width: 14px; height: 14px;
-      border-radius: 50%;
-      margin-right: 8px;
-      display: inline-block;
-      cursor: pointer;
-    }
-    .red { background:#ef4444; }
-    .yellow { background:#facc15; }
-    .green { background:#22c55e; }
-    .mac-title { margin-left: 0.5rem; font-size: 0.9rem; color:#374151; }
-
-    .card {
-      background: rgba(255, 255, 255, 0.9);
-      border-radius: 18px;
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(37, 99, 235, 0.15);
-      padding: 20px;
-      transition: all 0.3s ease;
-    }
-    .card:hover {
-      transform: scale(1.03);
-      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25);
-    }
-    .download-btn {
-      background-color: #2563eb;
-      color: white;
-      padding: 8px 16px;
-      border-radius: 8px;
-      transition: background-color 0.3s ease;
-    }
-    .download-btn:hover { background-color: #1d4ed8; }
-  </style>
-</head>
-<body class="flex flex-col h-screen">
-
-  <!-- ===== Mac Window (Resources) ===== -->
-  <div id="macWindow" class="mac-window">
-    <!-- MacOS Style Header -->
-    <div class="mac-header">
-      <span id="btnClose" class="mac-btn red"></span>
-      <span id="btnMinimize" class="mac-btn yellow"></span>
-      <span id="btnMaximize" class="mac-btn green"></span>
-      <span class="mac-title">Learning Resources</span>
-    </div>
-
-    <!-- Window Content -->
-    <main id="macContent" class="flex-1 p-8 overflow-y-auto">
-      <div class="flex justify-between items-center mb-6">
-        <h1 class="text-2xl font-bold text-blue-700">📚 Resources</h1>
-      </div>
-
-      <!-- Filter + Search -->
-      <div class="mb-6 flex flex-wrap gap-4 items-center">
-        <label class="font-medium text-gray-700">Category:</label>
-        <select id="categoryFilter" class="border border-gray-300 rounded-lg p-2">
-          <option value="all">All</option>
-          <option value="Math">Math</option>
-          <option value="Science">Science</option>
-          <option value="History">History</option>
-        </select>
-        <input type="text" id="searchInput" placeholder="Search resources..." class="border border-gray-300 rounded-lg p-2 flex-1"/>
-      </div>
-
-      <!-- Resource Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6" id="resourceCards">
-        <div class="card" data-category="Math">
-          <h3 class="text-lg font-semibold text-blue-700 mb-2">📘 Math Notes</h3>
-          <p class="text-sm text-gray-600 mb-3">Algebra & Geometry revision notes.</p>
-          <a href="#" class="download-btn">Download</a>
-        </div>
-
-        <div class="card" data-category="Science">
-          <h3 class="text-lg font-semibold text-blue-700 mb-2">🧪 Science Project Guide</h3>
-          <p class="text-sm text-gray-600 mb-3">Lab report writing template.</p>
-          <a href="#" class="download-btn">Download</a>
-        </div>
-
-        <div class="card" data-category="History">
-          <h3 class="text-lg font-semibold text-blue-700 mb-2">📖 History Timeline</h3>
-          <p class="text-sm text-gray-600 mb-3">Important events in modern history.</p>
-          <a href="#" class="download-btn">Download</a>
-        </div>
-      </div>
-
-      <!-- Resources Table -->
-      <div class="overflow-x-auto bg-white/90 backdrop-blur-md border border-gray-200 shadow-md rounded-2xl">
-        <table class="min-w-full divide-y divide-gray-200" id="resourcesTable">
-          <thead class="bg-blue-50">
-            <tr>
-              <th class="px-6 py-3">#</th>
-              <th class="px-6 py-3">Title</th>
-              <th class="px-6 py-3">Category</th>
-              <th class="px-6 py-3">Description</th>
-              <th class="px-6 py-3">Action</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr data-category="Math">
-              <td class="px-6 py-4">1</td>
-              <td class="px-6 py-4 font-medium text-gray-700">Math Notes</td>
-              <td class="px-6 py-4">Math</td>
-              <td class="px-6 py-4">Algebra & Geometry revision notes.</td>
-              <td class="px-6 py-4"><a href="#" class="download-btn">Download</a></td>
-            </tr>
-            <tr data-category="Science">
-              <td class="px-6 py-4">2</td>
-              <td class="px-6 py-4 font-medium text-gray-700">Science Guide</td>
-              <td class="px-6 py-4">Science</td>
-              <td class="px-6 py-4">Lab report writing template.</td>
-              <td class="px-6 py-4"><a href="#" class="download-btn">Download</a></td>
-            </tr>
-            <tr data-category="History">
-              <td class="px-6 py-4">3</td>
-              <td class="px-6 py-4 font-medium text-gray-700">History Timeline</td>
-              <td class="px-6 py-4">History</td>
-              <td class="px-6 py-4">Important events in modern history.</td>
-              <td class="px-6 py-4"><a href="#" class="download-btn">Download</a></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </main>
+{% extends "portal/page.html" %}
+{% block title %}Learning Resources | TrinityEd{% endblock %}
+{% block titlebar %}{% include 'window_titlebar.html' with title="Learning Resources" icon="img/Resources.png" %}{% endblock %}
+{% block charts %}{% endblock %}
+{% block panel %}
+<header class="app-heading">
+  <div><h1>Study resources</h1><p>Notes, worksheets and timelines</p></div>
+  <div class="segmented view-mode push" role="group" aria-label="Library view">
+    <button data-layout="grid" aria-label="Grid view" aria-pressed="true"><span class="material-icons" aria-hidden="true">grid_view</span></button>
+    <button data-layout="list" aria-label="List view" aria-pressed="false"><span class="material-icons" aria-hidden="true">format_list_bulleted</span></button>
   </div>
-
-  <script>
-    const macWindow = document.getElementById("macWindow");
-    const macContent = document.getElementById("macContent");
-    const btnClose = document.getElementById("btnClose");
-    const btnMinimize = document.getElementById("btnMinimize");
-    const btnMaximize = document.getElementById("btnMaximize");
-    const categoryFilter = document.getElementById("categoryFilter");
-    const searchInput = document.getElementById("searchInput");
-    const resourceCards = document.getElementById("resourceCards");
-    const resourcesTable = document.getElementById("resourcesTable");
-
-    let isMaximized = false;
-    let isMinimized = false;
-
-    // Window controls
-    btnClose.addEventListener("click", () => {
-      macWindow.style.display = "none";
-    });
-
-    btnMinimize.addEventListener("click", () => {
-      if (!isMinimized && !isMaximized) {
-        macContent.style.display = "none";
-        macWindow.style.position = "static";
-        macWindow.style.width = "90%";
-        macWindow.style.height = "auto";
-        macWindow.style.margin = "2rem auto";
-        macWindow.style.borderRadius = "14px";
-      } else if (isMinimized) {
-        macContent.style.display = "block";
-        macWindow.style.position = "static";
-        macWindow.style.width = "90%";
-        macWindow.style.height = "90vh";
-        macWindow.style.margin = "2rem auto";
-        macWindow.style.borderRadius = "14px";
-      }
-      isMinimized = !isMinimized;
-    });
-
-    btnMaximize.addEventListener("click", () => {
-      if (!isMaximized) {
-        macWindow.style.position = "fixed";
-        macWindow.style.top = "0";
-        macWindow.style.left = "0";
-        macWindow.style.width = "100%";
-        macWindow.style.height = "100vh";
-        macWindow.style.margin = "0";
-        macWindow.style.borderRadius = "0";
-      } else {
-        macWindow.style.position = "static";
-        macWindow.style.width = "90%";
-        macWindow.style.height = "90vh";
-        macWindow.style.margin = "2rem auto";
-        macWindow.style.borderRadius = "14px";
-      }
-      isMaximized = !isMaximized;
-      if (isMaximized) isMinimized = false;
-    });
-
-    // Filter and search function
-    function filterResources() {
-      const category = categoryFilter.value.toLowerCase();
-      const searchTerm = searchInput.value.toLowerCase().trim();
-
-      // Filter cards
-      document.querySelectorAll('#resourceCards .card').forEach(card => {
-        const cardCategory = card.getAttribute('data-category').toLowerCase();
-        const cardText = card.innerText.toLowerCase();
-        const matchesCategory = category === 'all' || cardCategory === category;
-        const matchesSearch = !searchTerm || cardText.includes(searchTerm);
-        card.style.display = matchesCategory && matchesSearch ? '' : 'none';
-      });
-
-      // Filter table rows
-      document.querySelectorAll('#resourcesTable tbody tr').forEach(row => {
-        const rowCategory = row.getAttribute('data-category').toLowerCase();
-        const rowText = row.innerText.toLowerCase();
-        const matchesCategory = category === 'all' || rowCategory === category;
-        const matchesSearch = !searchTerm || rowText.includes(searchTerm);
-        row.style.display = matchesCategory && matchesSearch ? '' : 'none';
-      });
-    }
-
-    // Event listeners
-    categoryFilter.addEventListener('change', filterResources);
-    searchInput.addEventListener('input', filterResources);
-
-    // Initial filter application
-    filterResources();
-  </script>
-</body>
-</html>
+</header>
+{% load static %}
+<section class="filterable">
+  <div class="tools widget">
+    <div class="segmented" role="group" aria-label="Subject">
+      <button data-filter="" aria-pressed="true">All</button>
+      <button data-filter="Math" aria-pressed="false">Math</button>
+      <button data-filter="Science" aria-pressed="false">Science</button>
+      <button data-filter="History" aria-pressed="false">History</button>
+    </div>
+    <label class="find push"><span class="material-icons" aria-hidden="true">search</span><input type="search" placeholder="Search resources" aria-label="Search resources"></label>
+  </div>
+  <div class="books">
+    <article class="widget sky" data-record="Math">
+      <div class="cover"><span>Math</span><span class="material-icons" aria-hidden="true">functions</span></div>
+      <div><p class="muted">Revision notes · TXT</p><h2>Math notes</h2><p>Algebra and geometry</p></div>
+      <a href="{% static 'portal/math.txt' %}" download class="secondary"><span class="material-icons" aria-hidden="true">file_download</span>Download</a>
+    </article>
+    <article class="widget mint" data-record="Science">
+      <div class="cover"><span>Science</span><span class="material-icons" aria-hidden="true">science</span></div>
+      <div><p class="muted">Worksheet · TXT</p><h2>Science project guide</h2><p>A lab report template</p></div>
+      <a href="{% static 'portal/science.txt' %}" download class="secondary"><span class="material-icons" aria-hidden="true">file_download</span>Download</a>
+    </article>
+    <article class="widget violet" data-record="History">
+      <div class="cover"><span>History</span><span class="material-icons" aria-hidden="true">account_balance</span></div>
+      <div><p class="muted">Timeline · TXT</p><h2>History timeline</h2><p>Modern world history</p></div>
+      <a href="{% static 'portal/history.txt' %}" download class="secondary"><span class="material-icons" aria-hidden="true">file_download</span>Download</a>
+    </article>
+  </div>
+  <p class="muted no-match" role="status" hidden>No matches. Try a different search.</p>
+</section>
 {% endblock %}

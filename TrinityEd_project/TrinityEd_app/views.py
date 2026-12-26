@@ -1,5 +1,4 @@
 import json
-import numpy as np
 import requests
 
 from django.shortcuts import render, redirect
@@ -8,57 +7,57 @@ from django.conf import settings
 
 from django.utils import timezone
 
-import os
 import logging
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.contrib.auth import get_user_model
-from django.db.models import Avg, Max, Min
-from datetime import date, timedelta
+from django.db.models import Avg
+from datetime import timedelta
 from django.http import JsonResponse
-from django.views.decorators.csrf import csrf_exempt
 from django.contrib import messages
 from accounts.models import User
-import joblib
-
-from TrinityEd_app.utils.ai_insights import AIInsightsGenerator
-from TrinityEd_app.utils.ml_models import MLPredictor
-from TrinityEd_app.utils.risk_calculator import RiskCalculator
-from TrinityEd_app.models import Alert, CounsellingSession, Progress, Student, Attendance, Performance
-from TrinityEd_app.forms import StudentForm
+from django.http import HttpResponseForbidden
+from TrinityEd_app.utils.ml_models import assess, load_model
+from TrinityEd_app.models import Fee, Alert, CounsellingSession, Progress, Student, Attendance, Performance
+from TrinityEd_app.forms import ScreeningForm, StudentForm
 
 logger = logging.getLogger(__name__)
 User = get_user_model()
 
-# ------------------- Fee Status -------------------
+
+
+def staff_access(user):
+    return user.is_mentor or user.is_admin_user or user.is_superuser
+
+
+def visible_students(user):
+    students = Student.objects.select_related("user", "academic_snapshot")
+    return students if staff_access(user) else students.filter(user=user)
+
+
 @login_required
+@xframe_options_sameorigin
 def fee_status(request):
-    students = [
-        {'name': 'Student A', 'total_fee': 50000, 'paid': 45000, 'pending': 5000, 'due_date': '2025-09-20'},
-        {'name': 'Student B', 'total_fee': 60000, 'paid': 60000, 'pending': 0, 'due_date': '-'},
-        {'name': 'Student C', 'total_fee': 45000, 'paid': 30000, 'pending': 15000, 'due_date': '2025-09-18'},
-    ]
+    fees = Fee.objects.filter(student__in=visible_students(request.user)).select_related("student")
+    today = timezone.localdate()
+    rows = []
+    by_due_month = {}
+    for fee in fees.order_by("due_date"):
+        rows.append({"name": fee.student.name, "total_fee": fee.total_fee, "paid": fee.paid,
+                     "pending": max(0, fee.total_fee - fee.paid), "due_date": fee.due_date})
+        month = fee.due_date.strftime("%Y-%m") if fee.due_date else "No due date"
+        by_due_month[month] = by_due_month.get(month, 0) + float(fee.paid)
+    return render(request, "feestatus.html", {
+        "students": rows, "today": today,
+        "total_collected": sum(row["paid"] for row in rows),
+        "total_pending": sum(row["pending"] for row in rows),
+        "due_soon": sum(1 for row in rows if row["pending"] and row["due_date"]
+                        and today <= row["due_date"] <= today + timedelta(days=7)),
+        "months": json.dumps(list(by_due_month)),
+        "fee_collected": json.dumps(list(by_due_month.values())),
+    })
 
-    total_collected = sum(s['paid'] for s in students)
-    total_pending = sum(s['pending'] for s in students)
-    due_soon = sum(
-        1 for s in students
-        if s['due_date'] != '-' and date.fromisoformat(s['due_date']) <= date.today() + timedelta(days=7)
-    )
-
-    months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
-    fee_collected = [40000, 50000, 45000, 60000, 55000, 65000]
-
-    context = {
-        'students': students,
-        'total_collected': total_collected,
-        'total_pending': total_pending,
-        'due_soon': due_soon,
-        'months': json.dumps(months),
-        'fee_collected': json.dumps(fee_collected)
-    }
-    logger.debug(f"Fee status context: {context}")
-    return render(request, 'feestatus.html', context)
 
 # ------------------- Student Management -------------------
 @login_required
@@ -82,8 +81,9 @@ def add_student(request):
     return render(request, "add_student.html", context)
 
 @login_required
+@xframe_options_sameorigin
 def student_list(request):
-    students = Student.objects.select_related('user').all()
+    students = visible_students(request.user)
     context = {"students": students}
     logger.debug(f"Student list context: {context}")
     return render(request, "student_list.html", context)
@@ -100,122 +100,64 @@ def home(request):
     return render(request, 'home.html')
 
 @login_required
+@xframe_options_sameorigin
 def mentor_dashboard(request, student_id=None):
-    # Ensure the user is a mentor or admin
-    user = request.user
-    if not (user.is_mentor or user.is_admin_user):
-        logger.warning(f"Unauthorized access to mentor_dashboard by {user.username}")
-        return redirect('home')
+    if not staff_access(request.user):
+        return HttpResponseForbidden()
+    students = Student.objects.select_related("user", "academic_snapshot").order_by("pk")
+    student = None
+    if student_id is not None:
+        students = students.filter(pk=student_id)
+        student = get_object_or_404(students)
 
-    # Determine if showing a specific student or all students
-    if student_id:
-        try:
-            student = get_object_or_404(Student, id=student_id)
-            students = [student]  # Limit to the specific student
-        except Exception as e:
-            messages.error(request, f"Student with ID {student_id} not found.")
-            logger.error(f"Student ID {student_id} not found: {e}")
-            return redirect('mentor_dashboard')
-    else:
-        student = None
-        students = Student.objects.select_related("user").all()
-
-    # Core stats
-    total_students = students.count()
-    at_risk = students.filter(is_at_risk=True).count()
+    model = load_model()
+    risk_data = [assess(item, model) for item in students]
+    total_students = len(risk_data)
+    at_risk = sum(row["flagged"] for row in risk_data)
     alerts_sent = Alert.objects.count() if not student else Alert.objects.filter(student=student).count()
 
-    # Attendance and Performance charts (unchanged)
-    attendance_records = Attendance.objects.filter(student__in=students).order_by('-date')[:6]
-    attendance_labels = [a.date.strftime("%b %d") for a in attendance_records]
-    attendance_data = [float(a.percentage) for a in attendance_records] if attendance_records else [0] * 6
+    attendance_records = list(
+        Attendance.objects.filter(student__in=students).values("date")
+        .annotate(average=Avg("percentage")).order_by("-date")[:12]
+    )[::-1]
+    attendance_labels = [a["date"].strftime("%b %d") for a in attendance_records]
+    attendance_data = [round(a["average"], 2) for a in attendance_records]
 
-    subjects = Performance.objects.filter(student__in=students).values_list("subject", flat=True).distinct()
-    performance_subjects = list(subjects) if subjects else ['Math', 'Science', 'English']
+    subjects = Performance.objects.filter(student__in=students).order_by().values_list("subject", flat=True).distinct()
+    performance_subjects = list(subjects)
     performance_data = [
-        float(Performance.objects.filter(student__in=students, subject=sub).aggregate(avg=Avg("score"))["avg"] or 0)
+        float(Performance.objects.filter(student__in=students, subject=sub).aggregate(avg=Avg("percentage"))["avg"] or 0)
         for sub in performance_subjects
     ] if subjects else [0] * len(performance_subjects)
 
-    # Risk Assessment + AI Insights with improved error handling
-    risk_data = []
-    insights = {}
-    model_metrics = {}
-    feature_importance_labels = []
-    feature_importance_data = []
-    risk_calc_summary = {}
-
-    # Initialize alerts outside the try-except block
-    alerts = Alert.objects.filter(student__in=students).order_by("-timestamp")[:5] if student else Alert.objects.order_by("-timestamp")[:5]
-
-    try:
-        # Initialize utilities
-        risk_calc = RiskCalculator()
-        ai_insights_gen = AIInsightsGenerator()
-        ml_predictor = MLPredictor()
-
-        # Calculate risks
-        risk_df = risk_calc.calculate_all_risks(students)
-        if not risk_df.empty:
-            risk_records = risk_df.to_dict('records')
-            for record in risk_records:
-                record['student_name'] = record.get('student_name', record.get('name', 'Unknown Student'))
-                record['grade_level'] = record.get('grade_level', 'N/A')
-                record['risk_level'] = record.get('risk_level', 'Medium')
-                record['risk_score'] = float(record.get('risk_score', 50.0))
-                record['primary_risk_factors'] = record.get('primary_risk_factors', 'General Risk')
-            risk_data = risk_records
-        else:
-            raise ValueError("Risk calculation returned empty DataFrame")
-
-        # Generate AI insights
-        insights_raw = ai_insights_gen.generate_insights()
-        if isinstance(insights_raw, dict) and all(key in insights_raw for key in ['executive_summary', 'key_findings', 'student_insights', 'risk_distribution']):
-            insights = insights_raw
-        else:
-            raise ValueError("Invalid insights structure from AIInsightsGenerator")
-
-        # [Rest of the model metrics and feature importance logic remains unchanged]
-    except Exception as e:
-        logger.error(f"Error generating risk/AI insights: {e}")
-        # Use mock data only as a last resort
-        risk_data = _generate_mock_risk_data(students)
-        insights = _generate_mock_insights(students)
-        model_metrics = {
-            'Random Forest': {
-                'accuracy': 0.85,
-                'precision': 0.82,
-                'recall': 0.80,
-                'f1_score': 0.81
-            }
-        }
-        feature_importance_labels = ['Attendance', 'GPA', 'Engagement', 'Behavior']
-        feature_importance_data = [0.35, 0.30, 0.20, 0.15]
-        risk_calc_summary = {
-            'Attendance Weight': '30%',
-            'GPA Weight': '30%',
-            'Engagement Weight': '20%',
-            'Behavior Weight': '20%'
-        }
-        # Ensure risk_distribution in insights
-        if 'risk_distribution' not in insights:
-            insights['risk_distribution'] = {
-                'Very_High': 1, 'High': 1, 'Medium': 3, 'Low': 3, 'Very_Low': 1
-            }
-
-    # Convert complex data to JSON-serializable format
-    def safe_json(data):
-        if isinstance(data, dict):
-            return {k: safe_json(v) for k, v in data.items()}
-        elif isinstance(data, list):
-            return [safe_json(item) for item in data]
-        elif isinstance(data, (int, float, str, bool, type(None))):
-            return data
-        else:
-            return str(data)
-
+    alerts = Alert.objects.order_by("-timestamp")
+    if student:
+        alerts = alerts.filter(student=student)
+    distribution = {key: 0 for key in ("Very_High", "High", "Medium", "Low", "Very_Low")}
+    for row in risk_data:
+        if row["risk_score"] is not None:
+            distribution[row["risk_level"].replace(" ", "_")] += 1
+    summary = ("UCI 697 semester screening. Scores require local validation. "
+               "Missing academic snapshots are excluded." if model else "Risk model unavailable.")
+    insights = {
+        "executive_summary": summary,
+        "key_findings": [f"{sum(distribution.values())} of {total_students} assessed. "
+                         f"{at_risk} flagged for review."],
+        "risk_distribution": distribution,
+        "student_insights": [
+            {**row, "analysis": row["primary_risk_factors"]}
+            for row in risk_data if row["flagged"]
+        ],
+    }
+    thresholds = {f"Semester {term} review threshold": f"{item['threshold']:.0%}"
+                  for term, item in (model or {}).items()}
+    latest = model["2"] if model else {}
+    labels = [key.replace("_", " ").title() for key in latest.get("features", [])]
+    importance = latest.get("importance", [])
     context = {
         "student": student,
+        "screening_form": ScreeningForm(),
+        "assessed_count": sum(distribution.values()),
         "total_students": total_students,
         "at_risk": at_risk,
         "alerts_sent": alerts_sent,
@@ -223,105 +165,49 @@ def mentor_dashboard(request, student_id=None):
         "attendance_data": json.dumps(attendance_data),
         "performance_subjects": json.dumps(performance_subjects),
         "performance_data": json.dumps(performance_data),
-        "risk_data": safe_json(risk_data),
-        "insights": safe_json(insights),
-        "alerts": alerts,
-        "model_metrics": safe_json(model_metrics),
-        "feature_importance_labels": json.dumps(feature_importance_labels),
-        "feature_importance_data": json.dumps(feature_importance_data),
-        "risk_calc_summary": safe_json(risk_calc_summary),
+        "risk_data": risk_data,
+        "insights": insights,
+        "risk_labels": json.dumps([level.replace("_", " ") for level in distribution]),
+        "risk_counts": json.dumps(list(distribution.values())),
+        "alerts": alerts[:5],
+        "model_metrics": {
+            f"UCI semester {term}": {**item["metrics"], "f1_score": item["metrics"]["f1"]}
+            for term, item in (model or {}).items() if "metrics" in item
+        },
+        "feature_importance_labels": json.dumps(labels),
+        "feature_importance_data": json.dumps(importance),
+        "risk_calc_summary": {"Model": summary, **thresholds},
     }
-    logger.debug(f"Mentor dashboard context: {context}")
     return render(request, "mentor_dashboard.html", context)
 
 # Helper methods
-def _generate_mock_risk_data(students):
-    data = []
-    for s in students[:11]:
-        risk_score = max(0, min(100, (100 - (s.attendance_percentage or 0)) * 0.4 + (100 - (s.average_score or 0)) * 0.6))
-        level = 'Very High' if risk_score > 80 else 'High' if risk_score > 60 else 'Medium' if risk_score > 40 else 'Low' if risk_score > 20 else 'Very Low'
-        primary_factors = 'Chronic Absenteeism' if (s.attendance_percentage or 0) < 70 else 'Low Scores' if (s.average_score or 0) < 60 else 'None'
-        data.append({
-            'student_name': s.name or s.user.username if s.user else 'Unknown',
-            'grade_level': getattr(s, 'grade_level', 'N/A'),
-            'risk_level': level,
-            'risk_score': round(risk_score, 1),
-            'primary_risk_factors': primary_factors
-        })
-    return data
-
-def _generate_mock_insights(students):
-    num_students = min(11, len(students))
-    at_risk_count = sum(1 for s in students[:num_students] if s.is_at_risk)
-    avg_att = sum(s.attendance_percentage or 0 for s in students[:num_students]) / num_students if num_students else 0
-    avg_gpa = sum(s.average_score or 0 for s in students[:num_students]) / num_students if num_students else 0
-
-    key_findings = [
-        f"{at_risk_count} students are at high risk, requiring urgent interventions.",
-        f"Average attendance ({avg_att:.1f}%) is below target, impacting outcomes.",
-        "Key risk factors: Chronic Absenteeism, High Risk Status."
-    ]
-
-    student_insights = []
-    high_risk_students = [s for s in students[:num_students] if s.is_at_risk][:2]
-    for i, s in enumerate(high_risk_students):
-        analysis = f"Low attendance ({s.attendance_percentage or 0}%) and score ({s.average_score or 0}) indicate high dropout risk."
-        interventions = [
-            "Implement personalized attendance tracking.",
-            "Schedule weekly mentoring sessions.",
-            "Provide academic support resources."
-        ]
-        success_prob = 75 if i == 0 else 60
-        student_insights.append({
-            'student_name': s.name or s.user.username if s.user else 'Unknown',
-            'risk_level': 'High Risk',
-            'analysis': analysis,
-            'interventions': interventions,
-            'success_probability': success_prob
-        })
-
-    return {
-        'executive_summary': f"Analysis of {num_students} students identifies {at_risk_count} at high risk. Average attendance is {avg_att:.1f}%, and average GPA is {avg_gpa:.1f}. Immediate interventions needed for at-risk students.",
-        'key_findings': key_findings,
-        'student_insights': student_insights,
-        'risk_distribution': {
-            'Very_High': max(0, at_risk_count // 4),
-            'High': max(0, at_risk_count // 2),
-            'Medium': max(0, num_students // 3),
-            'Low': max(0, num_students // 4),
-            'Very_Low': max(0, num_students - at_risk_count - (num_students // 3 + num_students // 4))
-        }
-    }
-
 # ------------------- Attendance -------------------
 @login_required
+@xframe_options_sameorigin
 def attendance_view(request):
-    students = Student.objects.select_related('user').all()
+    students = visible_students(request.user)
     total_students = students.count()
-    avg_attendance = Attendance.objects.aggregate(avg=Avg('percentage'))['avg'] or 0
-
+    avg_attendance = students.aggregate(avg=Avg("attendance_percentage"))["avg"] or 0
+    model = load_model()
     student_attendance = []
     class_attendance = {}
     for student in students:
-        latest_att = Attendance.objects.filter(student=student).order_by('-date').first()
-        attendance_percent = float(latest_att.percentage) if latest_att else float(student.attendance_percentage or 0)
+        percent = student.attendance_percentage
+        group = f"Year {student.year}"
         student_attendance.append({
-            'name': student.user.username if student.user else student.name,
-            'class_name': f"Class {student.id % 4 + 1}",
-            'attendance': attendance_percent,
-            'status': 'At Risk' if attendance_percent < 70 else 'Average' if attendance_percent < 80 else 'Good'
+            "name": student.name, "class_name": group, "attendance": percent,
+            "status": "At Risk" if percent < 70 else "Average" if percent < 80 else "Good",
         })
-        class_name = f"Class {student.id % 4 + 1}"
-        class_attendance[class_name] = class_attendance.get(class_name, []) + [attendance_percent]
-
-    chart_labels = [f"Class {i}" for i in range(1, 5)]
-    chart_data = [float(sum(class_attendance.get(f"Class {i}", [0])) / len(class_attendance.get(f"Class {i}", [1]))) for i in range(1, 5)]
+        class_attendance.setdefault(group, []).append(percent)
+    chart_labels = sorted(class_attendance)
+    chart_data = [sum(class_attendance[k]) / len(class_attendance[k]) for k in chart_labels]
 
     context = {
         'total_students': total_students,
         'avg_attendance': round(avg_attendance, 2),
-        'at_risk_students': students.filter(is_at_risk=True).count(),
+        'at_risk_students': sum(assess(item, model)["flagged"] for item in students),
         'student_attendance': student_attendance,
+        'class_names': chart_labels,
         'chart_labels': json.dumps(chart_labels),
         'chart_data': json.dumps(chart_data),
     }
@@ -330,30 +216,25 @@ def attendance_view(request):
 
 # ------------------- Performance -------------------
 @login_required
+@xframe_options_sameorigin
 def performance_view(request):
-    students = Student.objects.select_related('user').all()
+    students = visible_students(request.user)
     total_students = students.count()
-    avg_score = Performance.objects.aggregate(avg=Avg('score'))['avg'] or 0
-    top_student = students.order_by('-average_score').first()
-    top_student_name = top_student.user.username if top_student and top_student.user else 'N/A'
-    top_score = float(top_student.average_score) if top_student else 0
-    needs_improvement = students.filter(average_score__lt=70).count()
-    needs_improvement_percent = round((needs_improvement / total_students * 100) if total_students else 0, 2)
-
-    highest_score = float(Performance.objects.aggregate(max_score=Max('score'))['max_score'] or 0)
-    lowest_score = float(Performance.objects.aggregate(min_score=Min('score'))['min_score'] or 0)
-
-    class_performance = {}
+    top_student = max(students, key=lambda item: item.average_score, default=None)
+    top_student_name = top_student.name if top_student else "N/A"
+    scores = [item.average_score * 10 for item in students]
+    avg_score = sum(scores) / total_students if total_students else 0
+    top_score = highest_score = max(scores, default=0)
+    lowest_score = min(scores, default=0)
+    needs_improvement = needs_improvement_count = sum(x < 70 for x in scores)
+    needs_improvement_percent = round(100 * needs_improvement / total_students, 2) if total_students else 0
+    good_count = sum(x >= 80 for x in scores)
+    average_count = total_students - good_count - needs_improvement
+    groups = {}
     for student in students:
-        class_name = f"Class {student.id % 4 + 1}"
-        class_performance[class_name] = class_performance.get(class_name, []) + [float(student.average_score or 0)]
-
-    chart_labels = [f"Class {i}" for i in range(1, 5)]
-    chart_data = [round(sum(class_performance.get(f"Class {i}", [0])) / len(class_performance.get(f"Class {i}", [1])), 2) for i in range(1, 5)]
-
-    good_count = students.filter(average_score__gte=80).count()
-    average_count = students.filter(average_score__gte=70, average_score__lt=80).count()
-    needs_improvement_count = students.filter(average_score__lt=70).count()
+        groups.setdefault(f"Year {student.year}", []).append(student.average_score * 10)
+    chart_labels = sorted(groups)
+    chart_data = [round(sum(groups[k]) / len(groups[k]), 2) for k in chart_labels]
 
     context = {
         'total_students': total_students,
@@ -373,74 +254,35 @@ def performance_view(request):
 
 # ------------------- Alerts -------------------
 @login_required
+@xframe_options_sameorigin
 def alerts_view(request):
-    students = Student.objects.select_related('user').all()
-    model_path = 'ml_models/at_risk_model.pkl'
-    try:
-        data = joblib.load(model_path)
-        if isinstance(data, dict):
-            model = data.get("model")
-            scaler = data.get("scaler")
-        else:
-            model, scaler = data, None
-        if not model:
-            raise ValueError("Model missing inside saved file.")
-    except Exception as e:
-        logger.error(f"Failed to load ML model: {e}")
-        return render(request, 'alerts.html', {'error': f'ML model error: {e}'})
-
-    for student in students:
-        features = np.array([[float(student.attendance_percentage or 0), float(student.average_score or 0)]])
-        if scaler:
-            try:
-                features = scaler.transform(features)
-            except Exception as e:
-                logger.warning(f"Scaler transform failed for student {student.id}: {e}")
-                continue
-
-        try:
-            if model.predict(features)[0] == 1:
-                Alert.objects.get_or_create(
-                    student=student,
-                    title=f"At-Risk Alert for {student.user.username if student.user else student.name}",
-                    defaults={
-                        'description': f"Low performance indicators detected "
-                                      f"(Attendance: {student.attendance_percentage or 0}%, "
-                                      f"Score: {student.average_score or 0}%).",
-                        'type': 'danger',
-                        'icon': 'warning'
-                    }
-                )
-        except Exception as e:
-            logger.warning(f"Prediction failed for student {student.id}: {e}")
-            continue
-
+    if not staff_access(request.user):
+        return HttpResponseForbidden()
     alerts_list = Alert.objects.filter(is_read=False).order_by('-timestamp')
     context = {"alerts": alerts_list}
     logger.debug(f"Alerts view context: {context}")
     return render(request, "alerts.html", context)
 
-@csrf_exempt
+@login_required
 def mark_alert_read(request):
-    if request.method == "POST":
-        try:
-            data = json.loads(request.body)
-            alert_id = data.get('id')
-            alert = Alert.objects.get(id=alert_id)
-            alert.is_read = True
-            alert.save()
-            logger.info(f"Alert {alert_id} marked as read")
-            return JsonResponse({'status': 'success'})
-        except Alert.DoesNotExist:
-            logger.error(f"Alert {alert_id} not found")
-            return JsonResponse({'status': 'error', 'message': 'Alert not found'})
-        except Exception as e:
-            logger.error(f"Error marking alert read: {e}")
-            return JsonResponse({'status': 'error', 'message': str(e)})
-    return JsonResponse({'status': 'error', 'message': 'Invalid request'})
+    if not staff_access(request.user):
+        return HttpResponseForbidden()
+    if request.method != "POST":
+        return JsonResponse({"status": "error"}, status=405)
+    try:
+        data = json.loads(request.body)
+        ids = data.get("ids", [data.get("id")])
+        if not isinstance(ids, list) or not all(type(i) is int and 0 < i < 2**63 for i in ids):
+            raise ValueError
+    except (ValueError, AttributeError):
+        return JsonResponse({"status": "error"}, status=400)
+    updated = Alert.objects.filter(pk__in=ids, is_read=False).update(is_read=True)
+    return JsonResponse({"status": "success", "updated": updated})
+
 
 # ------------------- Student Dashboard -------------------
 @login_required
+@xframe_options_sameorigin
 def student(request, student_id):
     try:
         student_obj = Student.objects.select_related('user').get(id=student_id)
@@ -449,37 +291,63 @@ def student(request, student_id):
         logger.warning(f"Student {student_id} not found")
         return redirect('student_list')
 
+    if not staff_access(request.user) and student_obj.user_id != request.user.pk:
+        return HttpResponseForbidden()
     gpa = float(student_obj.average_score or 0)
-    gpa_out_of_10 = min(round(gpa * 2.5, 2), 10.0) if gpa else 0.0
+    gpa_out_of_10 = min(round(gpa, 2), 10.0) if gpa else 0.0
     attendance_rate = float(student_obj.attendance_percentage or 0)
     credits_earned = student_obj.credits_earned or 0
     total_credits = student_obj.total_credits or 0
     incidents = student_obj.incidents_count or 0
     notifications = Alert.objects.filter(student=student_obj).order_by('-timestamp')[:5]
-    messages_list = [a.description for a in notifications]
-
+    name = student_obj.name.strip() or (student_obj.user.username if student_obj.user else "Student")
+    attendance = Attendance.objects.filter(student=student_obj).order_by("-date", "-pk")[:12]
+    performances = student_obj.performances.order_by("-test_date", "-pk")[:12]
+    sessions = student_obj.sessions.filter(status__in=("pending", "confirmed")).order_by("scheduled_time")
+    activity = {
+        "attendance": [
+            {"date": item.date.isoformat(), "value": item.percentage, "label": item.status}
+            for item in reversed(list(attendance))
+        ],
+        "scores": [
+            {"date": item.test_date.isoformat(), "value": item.percentage,
+             "label": f"{item.subject} · {item.test_name}"}
+            for item in reversed(list(performances))
+        ],
+        "sessions": [
+            {"date": item.scheduled_time.isoformat(), "label": item.get_status_display()}
+            for item in sessions
+        ],
+    }
     context = {
-        "student_name": student_obj.name or (student_obj.user.username if student_obj.user else "Unknown"),
+        "student_name": name,
+        "first_name": name.split()[0],
+        "initials": "".join(part[0].upper() for part in name.split()[:2]),
+        "own_dashboard": student_obj.user_id == request.user.pk,
+        "has_login": bool(student_obj.user_id),
+        "student_year": student_obj.year,
+        "student_course": "" if student_obj.course == "Default Course" else student_obj.course,
+        "enrollment_no": student_obj.enrollment_no,
+        "activity": activity,
         "student_id": student_obj.id,
-        "grade": student_obj.grade or "N/A",
+        "grade": student_obj.grade or "",
         "email": student_obj.user.email if student_obj.user else "",
-        "phone": student_obj.phone or (student_obj.user.phone_number if student_obj.user else ""),
-        "dropout_risk": "High" if student_obj.is_at_risk else "Low",
+        "phone": student_obj.phone or ((student_obj.user.phone_number or "") if student_obj.user else ""),
+        "dropout_risk": assess(student_obj, load_model())["risk_level"],
         "gpa": gpa_out_of_10,
         "attendance_rate": attendance_rate,
         "credits_earned": credits_earned,
         "total_credits": total_credits,
         "incidents": incidents,
         "notifications": notifications,
-        "messages": messages_list,
-        "need_counselling": student_obj.need_counselling,  # Explicitly include from database
-        "area_of_interest": student_obj.area_of_interest or "Not Specified",  # Explicitly include from database
+        "need_counselling": student_obj.need_counselling,
+        "area_of_interest": student_obj.area_of_interest or "",
     }
-    logger.debug(f"Student dashboard context for {student_id}: {context}")
     return render(request, "student.html", context)
 
 # ------------------- Progress -------------------
 @login_required
+@xframe_options_sameorigin
 def progress(request, student_id=None):
     student = get_object_or_404(Student, id=student_id) if student_id else Student.objects.filter(user=request.user).first()
     if not student:
@@ -487,20 +355,18 @@ def progress(request, student_id=None):
         logger.warning("No student data found for progress view")
         return redirect('home')
 
-    progress, created = Progress.objects.get_or_create(student=student)
+    progress = Progress(student=student)
 
     performances = Performance.objects.filter(student=student).order_by('test_date')
     if performances.exists():
         gpa_labels = [p.test_date.strftime("%b %d") for p in performances]
-        gpa_data = [float(p.score) for p in performances]
+        gpa_data = [float(p.percentage) for p in performances]
     else:
-        gpa_labels = ["Sep 01", "Sep 08", "Sep 15"]
-        gpa_data = [75.5, 82.0, 88.5]
-        logger.warning(f"No performance data for student {student.id}, using dummy data")
+        gpa_labels, gpa_data = [], []
     progress.gpa_labels = gpa_labels
     progress.gpa_data = gpa_data
 
-    attendance_records = Attendance.objects.filter(student=student)
+    attendance_records = Attendance.objects.filter(student=student).order_by('date')
     attendance_by_month = {}
     for att in attendance_records:
         month = att.date.strftime("%b %Y")
@@ -509,23 +375,19 @@ def progress(request, student_id=None):
         attendance_labels = list(attendance_by_month.keys())
         attendance_data = [round(sum(vals) / len(vals), 2) for vals in attendance_by_month.values()]
     else:
-        attendance_labels = ["Sep 2025", "Aug 2025", "Jul 2025"]
-        attendance_data = [95.0, 90.0, 85.0]
-        logger.warning(f"No attendance data for student {student.id}, using dummy data")
+        attendance_labels, attendance_data = [], []
     progress.attendance_labels = attendance_labels
     progress.attendance_data = attendance_data
 
-    subjects = Performance.objects.filter(student=student).values_list('subject', flat=True).distinct()
+    subjects = Performance.objects.filter(student=student).order_by().values_list('subject', flat=True).distinct()
     if subjects:
         subject_labels = list(subjects)
         subject_data = [
-            round(float(Performance.objects.filter(student=student, subject=sub).aggregate(avg=Avg('score'))['avg'] or 0), 2)
+            round(float(Performance.objects.filter(student=student, subject=sub).aggregate(avg=Avg('percentage'))['avg'] or 0), 2)
             for sub in subject_labels
         ]
     else:
-        subject_labels = ["Math", "Science", "English"]
-        subject_data = [85.0, 78.0, 92.0]
-        logger.warning(f"No subject data for student {student.id}, using dummy data")
+        subject_labels, subject_data = [], []
     progress.subject_labels = subject_labels
     progress.subject_data = subject_data
 
@@ -539,23 +401,15 @@ def progress(request, student_id=None):
             grade = 'C'
         else:
             grade = 'D'
-        grade_summary.append({'subject': sub, 'grade': grade})
+        grade_summary.append({'subject': sub, 'grade': grade, 'score': score})
     progress.grade_summary = grade_summary
 
     incident_list = [f"Incident {i+1}" for i in range(student.incidents_count or 0)] if student.incidents_count > 0 else ["No incidents recorded."]
     progress.incidents_count = student.incidents_count
     progress.incident_list = incident_list
 
-    progress.save()
 
     attendance_table = Attendance.objects.filter(student=student).order_by('-date')[:10]
-    if not attendance_table.exists():
-        attendance_table = [
-            Attendance(student=student, date=date(2025, 9, 15), status="Present", percentage=95.0),
-            Attendance(student=student, date=date(2025, 9, 14), status="Absent", percentage=0.0),
-        ]
-        logger.warning(f"No attendance records for student {student.id}, using dummy data")
-
     context = {
         'student': student,
         'gpa_labels': json.dumps(progress.gpa_labels),
@@ -568,7 +422,6 @@ def progress(request, student_id=None):
         'incident_list': progress.incident_list,
         'attendance_table': attendance_table,
     }
-    logger.debug(f"Progress context for student {student.id if student else 'None'}: {context}")
     return render(request, 'progress.html', context)
 
 # ------------------- Counselling -------------------
@@ -580,6 +433,7 @@ def progress(request, student_id=None):
 
 # ------------------- Counselling -------------------
 @login_required
+@xframe_options_sameorigin
 def counselling(request):
     student = Student.objects.filter(user=request.user).first()
     if not student:
@@ -602,6 +456,8 @@ def counselling(request):
             try:
                 mentor = User.objects.get(id=mentor_id, role='mentor') if mentor_id else None
                 scheduled_time_dt = timezone.datetime.strptime(scheduled_time, '%Y-%m-%dT%H:%M')
+                if settings.USE_TZ:
+                    scheduled_time_dt = timezone.make_aware(scheduled_time_dt)
                 if scheduled_time_dt < timezone.now():
                     messages.error(request, "Cannot book a session in the past.")
                     logger.warning(f"Attempted to book past session by {request.user.username}")
@@ -611,7 +467,7 @@ def counselling(request):
                         name=name,
                         email=email,
                         mentor=mentor,
-                        scheduled_time=timezone.make_aware(scheduled_time_dt) if not timezone.is_aware(scheduled_time_dt) else scheduled_time_dt,
+                        scheduled_time=scheduled_time_dt,
                         status='pending'
                     )
                     messages.success(request, "Session booked successfully! You will receive a confirmation soon.")
@@ -631,12 +487,15 @@ def counselling(request):
     context = {
         'student': student,
         'mentors': mentors,
+        'sessions': student.sessions.select_related('mentor').exclude(
+            status='cancelled').filter(scheduled_time__gte=timezone.now()).order_by('scheduled_time'),
+        'screening': assess(student, load_model())['risk_level'],
+        'latest_tests': student.performances.order_by('-test_date', '-pk')[:4],
     }
     logger.debug(f"Counselling context for user {request.user.username}: {context}")
     return render(request, "counselling.html", context)
 
 @login_required
-@csrf_exempt
 def cancel_session(request, session_id):
     if request.method == "POST":
         try:
@@ -652,14 +511,17 @@ def cancel_session(request, session_id):
 
 # ---------------- Chatbot UI ----------------
 @login_required
+@xframe_options_sameorigin
 def chatbot_view(request):
     """Render chatbot UI page (Gemini based)."""
     student = Student.objects.filter(user=request.user).first()
     return render(request, "chatbot.html", {"student": student})
 
 # ---------------- Chatbot API ----------------
-@csrf_exempt
+@login_required
 def chatbot_api(request):
+    if not settings.GEMINI_API_KEY:
+        return JsonResponse({'reply': 'Chatbot unavailable'}, status=503)
     if request.method == "POST":
         try:
             data = json.loads(request.body.decode("utf-8"))
@@ -679,37 +541,24 @@ def chatbot_api(request):
             contents.append({"role": "user", "parts": [{"text": user_message}]})
 
             # Gemini API call
-            url = f"https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key={settings.GEMINI_API_KEY}"
+            url = f"https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent"
             payload = {"contents": contents}
-            headers = {"Content-Type": "application/json"}
+            headers = {"Content-Type": "application/json", "x-goog-api-key": settings.GEMINI_API_KEY}
 
-            response = requests.post(url, headers=headers, data=json.dumps(payload))
-            logger.debug(f"Gemini raw response: {response.text}")
-
+            response = requests.post(url, headers=headers, json=payload, timeout=20)
             response.raise_for_status()
             result = response.json()
 
             reply_text = result["candidates"][0]["content"]["parts"][0]["text"].strip()
             return JsonResponse({"reply": reply_text})
 
-        except Exception as e:
-            logger.error(f"Chatbot API error (Gemini): {e}")
-            return JsonResponse(
-                {"reply": f"⚠️ Gemini error: {str(e)}"}, status=500
-            )
+        except (requests.RequestException, KeyError, ValueError, IndexError, TypeError, AttributeError):
+            return JsonResponse({"reply": "Chatbot unavailable"}, status=502)
 
     return JsonResponse({"reply": "Invalid request method"}, status=405)
 
-# ---------------- API Key fetch ----------------
 @login_required
-def get_gemini_key(request):
-    try:
-        return JsonResponse({'api_key': settings.GEMINI_API_KEY})
-    except Exception as e:
-        logger.error(f"Error fetching Gemini API key: {e}")
-        return JsonResponse({'error': 'Unable to fetch API key'}, status=500)
-
-@login_required
+@xframe_options_sameorigin
 def resources(request):
     context = {}
     logger.debug("Rendering resources page")
@@ -718,6 +567,8 @@ def resources(request):
 @login_required
 def edit_profile(request, student_id):
     student = get_object_or_404(Student, id=student_id)
+    if not staff_access(request.user) and student.user_id != request.user.pk:
+        return HttpResponseForbidden()
 
     if request.method == "POST":
         try:
@@ -738,15 +589,6 @@ def edit_profile(request, student_id):
                 student.user.save()
                 logger.info(f"Updated email for user {student.user.username} to {email}")
 
-            # Update counselling_time if provided
-            counselling_time = request.POST.get("counselling_time")
-            if counselling_time:
-                try:
-                    student.counselling_time = timezone.make_aware(timezone.datetime.strptime(counselling_time, '%Y-%m-%dT%H:%M'))
-                except ValueError:
-                    logger.warning(f"Invalid counselling_time format for student {student.id}: {counselling_time}")
-                    messages.error(request, "Invalid date/time format for counselling session.")
-
             # Save student changes
             student.save()
             logger.info(f"Updated profile for student {student.id} ({student.name})")
@@ -765,9 +607,8 @@ def edit_profile(request, student_id):
         "grade": student.grade or "",
         "email": student.user.email if student.user else "",
         "area_of_interest": student.area_of_interest or "",
-        "dropout_risk": "High" if student.is_at_risk else "Low",
+        "dropout_risk": assess(student, load_model())["risk_level"],
         "need_counselling": student.need_counselling,  # Pass the current value
-        "counselling_time": student.counselling_time.strftime('%Y-%m-%dT%H:%M') if student.counselling_time else "",
     }
     logger.debug(f"Rendering edit_profile page for student {student.id} with context: {context}")
     return render(request, "edit_profile.html", context)

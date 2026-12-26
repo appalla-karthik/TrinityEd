@@ -1,341 +1,47 @@
-{% extends "base.html" %}
-{% load static %}
-
-{% block title %}Progress | TrinityEd{% endblock %}
-
-{% block extra_head %}
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-
-  <style>
-    body {
-      background: linear-gradient(135deg, #f0faff, #fdfdff, #eaf3ff);
-      background-size: 300% 300%;
-      animation: gradientShift 12s ease infinite;
-      font-family: 'Inter', system-ui, sans-serif;
-    }
-    @keyframes gradientShift {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
-    }
-
-    /* Mac Window */
-    .mac-window {
-      width: 90%;
-      margin: 2rem auto;
-      height: 90vh;
-      background: rgba(255, 255, 255, 0.8);
-      backdrop-filter: blur(20px);
-      border-radius: 16px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      border: 1px solid rgba(0,0,0,0.1);
-      transition: all 0.3s ease;
-    }
-    .mac-header {
-      display: flex; align-items: center;
-      padding: 8px 12px;
-      background: rgba(243,244,246,0.8);
-      border-bottom: 1px solid #e5e7eb;
-      backdrop-filter: blur(12px);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .mac-btn {
-      width: 14px; height: 14px;
-      border-radius: 50%;
-      margin-right: 8px;
-      display: inline-block;
-      cursor: pointer;
-    }
-    .red { background:#ef4444; }
-    .yellow { background:#facc15; }
-    .green { background:#22c55e; }
-    .mac-title { margin-left: 0.5rem; font-size: 0.9rem; color:#374151; font-weight: 600; }
-
-    /* Cards */
-    .card {
-      position: relative;
-      background: rgba(255,255,255,0.9);
-      border-radius: 20px;
-      backdrop-filter: blur(12px);
-      border: 2px solid transparent;
-      padding: 20px;
-      transition: transform 0.4s ease, box-shadow 0.4s ease;
-      animation: cardFadeIn 0.8s ease forwards;
-      opacity: 0;
-    }
-    .card::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      padding: 2px;
-      background: linear-gradient(135deg, #3b82f6, #9333ea, #f59e0b);
-      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      pointer-events: none;
-    }
-    .card:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 16px 40px rgba(37,99,235,0.25);
-    }
-    @keyframes cardFadeIn {
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Progress Rings */
-    .progress-ring {
-      transform: rotate(-90deg);
-    }
-  </style>
-{% endblock %}
-
-{% block content %}
-<div id="macWindow" class="mac-window">
-  <!-- macOS header -->
-  <div class="mac-header">
-    <span id="btnClose" class="mac-btn red"></span>
-    <span id="btnMinimize" class="mac-btn yellow"></span>
-    <span id="btnMaximize" class="mac-btn green"></span>
-    <span class="mac-title">📊 Progress Overview</span>
+{% extends "portal/page.html" %}
+{% block title %}Progress Overview | TrinityEd{% endblock %}
+{% block titlebar %}{% include 'window_titlebar.html' with title="Progress Overview" icon="img/Progress.png" %}{% endblock %}
+{% block panel %}
+<header class="progress-summary">
+  <div class="summary-title">
+    <p class="byline">{{ student.name }} · Year {{ student.year }}</p>
+    <h1>Academic progress</h1>
+    <a class="secondary" href="{% url 'resources' %}"><span class="material-icons" aria-hidden="true">auto_stories</span>Study resources</a>
   </div>
-
-  <!-- Main content -->
-  <main id="macContent" class="flex-1 p-8 overflow-y-auto pb-24 space-y-8">
-
-    <!-- Quick Stats Badges -->
-    <div class="flex flex-wrap gap-6 justify-center">
-      <div class="flex flex-col items-center">
-        <svg class="w-20 h-20 progress-ring">
-          <circle cx="40" cy="40" r="35" stroke="#e5e7eb" stroke-width="8" fill="none"/>
-          <circle cx="40" cy="40" r="35" stroke="#16a34a" stroke-width="8" fill="none"
-            stroke-dasharray="220" stroke-dashoffset="44" stroke-linecap="round"/>
-        </svg>
-        <p class="mt-2 text-sm font-semibold text-gray-700">Attendance 80%</p>
-      </div>
-      <div class="flex flex-col items-center">
-        <svg class="w-20 h-20 progress-ring">
-          <circle cx="40" cy="40" r="35" stroke="#e5e7eb" stroke-width="8" fill="none"/>
-          <circle cx="40" cy="40" r="35" stroke="#2563eb" stroke-width="8" fill="none"
-            stroke-dasharray="220" stroke-dashoffset="66" stroke-linecap="round"/>
-        </svg>
-        <p class="mt-2 text-sm font-semibold text-gray-700">GPA 7.5</p>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-
-      <!-- 📈 Academic Trends -->
-      <div class="card lg:col-span-2">
-        <h3 class="text-lg font-semibold mb-4 text-gray-700">📈 Academic Performance Trends</h3>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div>
-            <h4 class="text-gray-600 font-medium mb-2">Score Trend Over Time</h4>
-            <canvas id="gpaTrendChart"></canvas>
-          </div>
-          <div>
-            <h4 class="text-gray-600 font-medium mb-2">Monthly Attendance Rate</h4>
-            <canvas id="monthlyAttendanceChart"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- 📚 Subject Performance -->
-      <div class="card lg:col-span-2">
-        <h3 class="text-lg font-semibold mb-4 text-gray-700">📚 Subject Performance</h3>
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2">
-            <canvas id="subjectGradesChart"></canvas>
-          </div>
-          <div class="p-4 bg-white rounded-xl border text-gray-600">
-            <h4 class="font-semibold mb-3">📑 Grade Summary</h4>
-            <ul class="space-y-2">
-              {% for item in grade_summary %}
-                <li>{{ item.subject }}: 
-                  <span class="font-bold text-{{ item.grade|lower|slugify }}-600">{{ item.grade }}</span>
-                </li>
-              {% empty %}
-                <li>No grades available.</li>
-              {% endfor %}
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <!-- 🗓️ Attendance Details -->
-      <div class="card lg:col-span-2">
-        <h3 class="text-lg font-semibold mb-4 text-gray-700">🗓️ Attendance Details</h3>
-        <table class="min-w-full text-left text-sm text-gray-600">
-          <thead class="bg-gray-100 text-gray-700">
-            <tr>
-              <th class="px-4 py-2">Date</th>
-              <th class="px-4 py-2">Status</th>
-              <th class="px-4 py-2">Remarks</th>
-            </tr>
-          </thead>
-          <tbody>
-            {% for record in attendance_table %}
-              <tr class="border-t">
-                <td class="px-4 py-2">{{ record.date }}</td>
-                <td class="px-4 py-2 text-{% if record.status == 'Present' %}green{% else %}red{% endif %}-600">
-                  {{ record.status }}
-                </td>
-                <td class="px-4 py-2">{{ record.remarks|default:"-" }}</td>
-              </tr>
-            {% empty %}
-              <tr><td colspan="3" class="px-4 py-2 text-center">No attendance records available.</td></tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-
-      <!-- ⚠️ Behavioral Incidents -->
-      <div class="card lg:col-span-2">
-        <h3 class="text-lg font-semibold mb-4 text-gray-700">⚠️ Behavioral Incidents & Interventions</h3>
-        <ul class="list-disc pl-6 text-gray-600 space-y-2">
-          {% for incident in incident_list %}
-            <li>{{ incident }}</li>
-          {% empty %}
-            <li>No behavioral incidents recorded.</li>
-          {% endfor %}
-        </ul>
-      </div>
-
-    </div>
-  </main>
+  <div class="activity-rings">
+    <svg viewBox="0 0 120 120" aria-hidden="true">
+      <g class="gpa"><circle r="52"/><circle r="52" pathLength="100" stroke-dasharray="{% widthratio student.average_score 10 100 %} 100"/></g>
+      <g class="attendance"><circle r="39"/><circle r="39" pathLength="100" stroke-dasharray="{% widthratio student.attendance_percentage 100 100 %} 100"/></g>
+      <g class="credits"><circle r="26"/><circle r="26" pathLength="100" stroke-dasharray="{% widthratio student.credits_earned student.total_credits 100 %} 100"/></g>
+    </svg>
+    <dl>
+      <div class="gpa"><dt>Current GPA</dt><dd>{{ student.average_score|floatformat:"-2" }} <small>/ 10</small></dd></div>
+      <div class="attendance"><dt>Attendance</dt><dd>{{ student.attendance_percentage|floatformat:"-1" }}%</dd></div>
+      <div class="credits"><dt>Credits earned</dt><dd>{{ student.credits_earned }}{% if student.total_credits %} <small>/ {{ student.total_credits }}</small>{% endif %}</dd></div>
+    </dl>
+  </div>
+</header>
+<div class="pair">
+  {% include "portal/chart.html" with title="Test scores" labels=gpa_labels values=gpa_data kind="line" color="blue" unit="%" %}
+  {% include "portal/chart.html" with title="Monthly attendance" labels=attendance_labels values=attendance_data kind="bar" color="green" unit="%" %}
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-  // Gradient helpers
-  function makeGradient(ctx, color1, color2) {
-    const gradient = ctx.createLinearGradient(0, 0, 0, 400);
-    gradient.addColorStop(0, color1);
-    gradient.addColorStop(1, color2);
-    return gradient;
-  }
-
-  // GPA Trend Line
-  const gpaCtx = document.getElementById('gpaTrendChart').getContext('2d');
-  new Chart(gpaCtx, {
-    type: 'line',
-    data: {
-      labels: {{ gpa_labels|safe|default:'["No Data"]' }},
-      datasets: [{
-        label: 'GPA (0-10)',
-        data: {{ gpa_data|safe|default:'[0]' }},
-        borderColor: '#2563eb',
-        backgroundColor: makeGradient(gpaCtx,'rgba(37,99,235,0.5)','rgba(37,99,235,0.05)'),
-        borderWidth: 3,
-        fill: true,
-        tension: 0.4,
-        pointBackgroundColor: '#2563eb',
-        pointBorderColor: '#fff',
-        pointBorderWidth: 2
-      }]
-    },
-    options: {
-      animation: { duration: 2000 },
-      plugins: { legend: { labels: { color: '#374151' } } },
-      scales: { 
-        x: { ticks: { color: '#6b7280' } },
-        y: { min:0, max:10, ticks: { stepSize:1, color:'#6b7280' } }
-      }
-    }
-  });
-
-  // Monthly Attendance
-  const attCtx = document.getElementById('monthlyAttendanceChart').getContext('2d');
-  new Chart(attCtx, {
-    type: 'bar',
-    data: {
-      labels: {{ attendance_labels|safe|default:'["No Data"]' }},
-      datasets: [{
-        label: 'Attendance %',
-        data: {{ attendance_data|safe|default:'[0]' }},
-        backgroundColor: makeGradient(attCtx,'#16a34a','#bbf7d0'),
-        borderRadius: 12
-      }]
-    },
-    options: {
-      animation: { duration: 2000 },
-      plugins: { legend: { labels: { color: '#374151' } } },
-      scales: { 
-        x: { ticks: { color: '#6b7280' } },
-        y: { max:100, beginAtZero:true, ticks:{ color:'#6b7280' } }
-      }
-    }
-  });
-
-  // Subject Grades
-  const subjCtx = document.getElementById('subjectGradesChart').getContext('2d');
-  new Chart(subjCtx, {
-    type: 'bar',
-    data: {
-      labels: {{ subject_labels|safe|default:'["No Data"]' }},
-      datasets: [{
-        label: 'Average Score (0-10)',
-        data: {{ subject_data|safe|default:'[0]' }},
-        backgroundColor: makeGradient(subjCtx,'#d97706','#fde68a'),
-        borderRadius: 12
-      }]
-    },
-    options: {
-      animation: { duration: 2000 },
-      plugins: { legend: { labels: { color: '#374151' } } },
-      scales: { 
-        x: { ticks: { color: '#6b7280' } },
-        y: { min:0, max:10, ticks:{ stepSize:1, color:'#6b7280' } }
-      }
-    }
-  });
-
-  // MacOS Window Controls
-  const macWindow = document.getElementById("macWindow");
-  const macContent = document.getElementById("macContent");
-  const btnClose = document.getElementById("btnClose");
-  const btnMinimize = document.getElementById("btnMinimize");
-  const btnMaximize = document.getElementById("btnMaximize");
-  let isMaximized = false, isMinimized = false;
-
-  btnClose.addEventListener("click", () => macWindow.style.display = "none");
-  btnMinimize.addEventListener("click", () => {
-    if (!isMinimized && !isMaximized) {
-      macContent.style.display = "none";
-      macWindow.style.height = "50px";
-    } else if (isMinimized) {
-      macContent.style.display = "block";
-      macWindow.style.height = "90vh";
-    }
-    isMinimized = !isMinimized;
-  });
-  btnMaximize.addEventListener("click", () => {
-    if (!isMaximized) {
-      macWindow.style.position = "fixed";
-      macWindow.style.top = "0";
-      macWindow.style.left = "0";
-      macWindow.style.width = "100%";
-      macWindow.style.height = "100vh";
-      macWindow.style.margin = "0";
-      macWindow.style.borderRadius = "0";
-    } else {
-      macWindow.style.position = "static";
-      macWindow.style.width = "90%";
-      macWindow.style.height = "90vh";
-      macWindow.style.margin = "2rem auto";
-      macWindow.style.borderRadius = "16px";
-    }
-    macContent.style.display = "block";
-    isMaximized = !isMaximized;
-    if (isMaximized) isMinimized = false;
-  });
-</script>
+<div class="pair">
+  {% include "portal/chart.html" with title="Subject averages" labels=subject_labels values=subject_data kind="bar" color="purple" unit="%" %}
+  <section class="widget">
+    <h2>Grades by subject</h2>
+    {% for item in grade_summary %}
+      <div class="entry"><strong>{{ item.subject }}</strong><span class="push">{{ item.score|floatformat:"-1" }}%</span><span class="badge">{{ item.grade }}</span></div>
+    {% empty %}{% include "portal/empty.html" with message="No grades yet" %}{% endfor %}
+  </section>
+  <section class="widget">
+    <h2>Recent attendance</h2>
+    {% for record in attendance_table %}
+      <div class="entry"><strong>{{ record.date|date:"M j, Y" }}</strong><span class="push">{{ record.percentage|floatformat:"-1" }}%</span><span class="badge {% if record.status == 'Present' %}ok{% else %}warn{% endif %}">{{ record.status }}</span></div>
+    {% empty %}{% include "portal/empty.html" with message="No attendance records yet" %}{% endfor %}
+  </section>
+  <section class="widget">
+    <h2>Behavioural incidents <span class="badge">{{ student.incidents_count }}</span></h2>
+    {% for incident in incident_list %}<p class="entry">{{ incident }}</p>{% endfor %}
+  </section>
+</div>
 {% endblock %}

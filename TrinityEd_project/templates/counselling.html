@@ -1,353 +1,53 @@
-{% extends "base.html" %}
-{% load static %}
-
-{% block title %}Counselling | TrinityEd{% endblock %}
-
-{% block extra_head %}
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <style>
-    body { 
-      background: linear-gradient(135deg, #f0faff, #fdfdff, #eaf3ff); 
-      background-size: 300% 300%; 
-      animation: gradientShift 12s ease infinite; 
-      font-family: 'Inter', system-ui, sans-serif;
-    }
-    @keyframes gradientShift { 
-      0% {background-position:0% 50%} 
-      50% {background-position:100% 50%} 
-      100% {background-position:0% 50%} 
-    }
-
-    /* Card styling */
-    .card { 
-      background: rgba(255,255,255,0.9); 
-      border-radius: 18px; 
-      backdrop-filter: blur(12px); 
-      border: 1px solid rgba(37,99,235,0.15); 
-      padding: 20px; 
-      transition: all 0.3s ease; 
-    }
-    .card:hover { 
-      transform: scale(1.02); 
-      box-shadow: 0 12px 28px rgba(37,99,235,0.25); 
-    }
-
-    /* macOS window styling */
-    .mac-window {
-      width: 90%;
-      margin: 2rem auto;
-      height: 90vh;
-      background: rgba(255, 255, 255, 0.95);
-      border-radius: 14px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      border: 1px solid rgba(0,0,0,0.1);
-      transition: all 0.3s ease;
-    }
-    .mac-header {
-      display: flex;
-      align-items: center;
-      padding: 8px 14px;
-      background: #f9fafb;
-      border-bottom: 1px solid #e5e7eb;
-    }
-    .mac-btn {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      display: inline-block;
-      margin-right: 8px;
-      cursor: pointer;
-    }
-    .red { background: #ff5f57; }
-    .yellow { background: #ffbd2f; }
-    .green { background: #28c840; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .success-message { color: #10b981; font-size: 0.875rem; margin-top: 0.25rem; }
-    .error-message { color: #dc2626; font-size: 0.875rem; margin-top: 0.25rem; }
-    .cancel-btn { background-color: #ef4444; color: white; padding: 4px 8px; border-radius: 4px; cursor: pointer; }
-    .cancel-btn:hover { background-color: #dc2626; }
-  </style>
-{% endblock %}
-
-{% block content %}
-<div id="macWindow" class="mac-window">
-  <!-- macOS header -->
-  <div class="mac-header">
-    <span id="btnClose" class="mac-btn red"></span>
-    <span id="btnMinimize" class="mac-btn yellow"></span>
-    <span id="btnMaximize" class="mac-btn green"></span>
-    <span class="ml-4 font-medium text-gray-600">💬 Counselling & Mentorship</span>
-  </div>
-
-  <!-- Main content -->
-  <main id="macContent" class="flex-1 p-8 overflow-y-auto animate-fadeIn">
-    <!-- Messages -->
-    {% if messages %}
-      {% for message in messages %}
-        <div class="mb-4 p-3 rounded-lg {% if message.tags == 'success' %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">
-          {{ message }}
+{% extends "portal/page.html" %}
+{% block title %}Counselling & Mentorship | TrinityEd{% endblock %}
+{% block titlebar %}{% include 'window_titlebar.html' with title="Counselling & Mentorship" icon="img/Counselling.png" %}{% endblock %}
+{% block charts %}{% endblock %}
+{% block panel %}
+<header class="app-heading">
+  <time id="sessionDate" class="date-stamp"><b>{% now "M" %}</b><span>{% now "j" %}</span></time>
+  <div><h1>Counselling</h1><p>Mentor sessions for {{ student.name }}</p></div>
+  <a class="secondary push" href="{% url 'chatbot' %}"><span class="material-icons" aria-hidden="true">auto_awesome</span>AI counsellor</a>
+</header>
+<div class="pair">
+  <section class="widget">
+    <h2>Book a session</h2>
+    {% if mentors %}
+    <form method="post" action="{% url 'counselling' %}" class="fields" id="counsellingForm">
+      {% csrf_token %}
+      <label>Name<input name="name" required maxlength="100" autocomplete="name" value="{{ student.name }}"></label>
+      <label>Email<input name="email" type="email" required autocomplete="email" value="{{ user.email }}"></label>
+      <label>Mentor<select name="mentor" required>
+        <option value="">Choose a mentor</option>
+        {% for mentor in mentors %}<option value="{{ mentor.pk }}">{{ mentor.get_full_name|default:mentor.username }} ({{ mentor.username }})</option>{% endfor %}
+      </select></label>
+      <label>Date and time <span class="muted" id="timeZone">(UTC)</span><input type="datetime-local" name="scheduled_time" required></label>
+      <button class="primary">Request session</button>
+    </form>
+    {% else %}{% include "portal/empty.html" with icon="event" message="No mentors available for booking yet" %}{% endif %}
+  </section>
+  <div class="stack">
+    <section class="widget">
+      <div class="panel-head"><h2>Upcoming sessions</h2><span class="badge" id="sessionCount">{{ sessions|length }}</span></div>
+      {% csrf_token %}
+      {% for session in sessions %}
+      <div class="entry appointment">
+        <span class="date-stamp"><b>{{ session.scheduled_time|date:"M" }}</b>{{ session.scheduled_time|date:"j" }}</span>
+        <div><strong>{% if session.mentor %}{{ session.mentor.get_full_name|default:session.mentor.username }}{% else %}Mentor to be assigned{% endif %}</strong>
+          <p><time datetime="{{ session.scheduled_time|date:'c' }}">{{ session.scheduled_time|date:"M j, H:i" }} UTC</time></p>
+          {% if session.description %}<p>{{ session.description }}</p>{% endif %}
+          <small class="muted">{{ session.get_status_display }}</small>
         </div>
+        <button class="push danger" data-cancel="{% url 'cancel_session' session.id %}">Cancel</button>
+      </div>
       {% endfor %}
-    {% endif %}
-
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
-
-      <!-- Progress Overview -->
-      <div class="card">
-        <h3 class="text-lg font-semibold mb-4 text-gray-700">📊 Your Progress</h3>
-        <div class="grid grid-cols-3 gap-4 text-center">
-          <div class="p-3 bg-green-50 rounded-lg">
-            <p class="text-2xl font-bold text-green-600">85%</p>
-            <p class="text-sm text-gray-600">Attendance</p>
-          </div>
-          <div class="p-3 bg-blue-50 rounded-lg">
-            <p class="text-2xl font-bold text-blue-600">78%</p>
-            <p class="text-sm text-gray-600">Assignments</p>
-          </div>
-          <div class="p-3 bg-yellow-50 rounded-lg">
-            <p class="text-2xl font-bold text-yellow-600">60%</p>
-            <p class="text-sm text-gray-600">Well-being</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Risk Prediction -->
-      <div class="card bg-red-50 border border-red-300">
-        <h3 class="text-lg font-semibold text-red-700 mb-2">⚠️ Risk Prediction</h3>
-        <p class="text-gray-700">Current dropout risk: 
-          <span class="font-bold text-red-600">High</span>
-        </p>
-        <p class="text-sm text-gray-600 mt-1">
-          Recommendation: Book a stress counselling session ASAP.
-        </p>
-      </div>
-
-      <!-- Performance Trend -->
-      <div class="card col-span-1 lg:col-span-2">
-        <h3 class="text-lg font-semibold mb-4 text-gray-700">📈 Performance Trend</h3>
-        <canvas id="progressChart"></canvas>
-      </div>
-
-      <!-- Upcoming Sessions -->
-      <div class="card">
-        <h3 class="text-lg font-semibold mb-4 text-gray-700">Upcoming Sessions</h3>
-        <ul class="space-y-3">
-          {% for session in student.sessions.all %}
-            <li class="p-3 bg-blue-50 rounded-lg flex justify-between items-center">
-              <span>{{ session.description|default:'No description' }} - {{ session.mentor.username|default:'Unassigned' }}</span>
-              <span class="text-sm text-gray-500">{{ session.scheduled_time|date:"M d, H:i" }}</span>
-              {% if session.status == 'pending' or session.status == 'confirmed' %}
-                <span class="cancel-btn" data-session-id="{{ session.id }}">Cancel</span>
-              {% endif %}
-            </li>
-          {% empty %}
-            <li class="p-3 text-gray-500">No upcoming sessions.</li>
-          {% endfor %}
-        </ul>
-      </div>
-
-      <!-- Recommended Sessions -->
-      <div class="card">
-        <h3 class="text-lg font-semibold mb-4 text-gray-700">🎯 Recommended for You</h3>
-        <ul class="space-y-3">
-          <li class="p-3 bg-indigo-50 rounded-lg">
-            🧠 Stress Relief Workshop – Suggested due to high stress score
-          </li>
-          <li class="p-3 bg-purple-50 rounded-lg">
-            📘 Study Skills Mentoring – Suggested due to low assignment completion
-          </li>
-        </ul>
-      </div>
-
-      <!-- Book Slot -->
-      <div class="card col-span-1 lg:col-span-2">
-        <h3 class="text-lg font-semibold mb-4 text-gray-700">Book a Session</h3>
-        <form method="POST" action="{% url 'counselling' %}" class="grid grid-cols-1 md:grid-cols-2 gap-4" id="counsellingForm">
-          {% csrf_token %}
-          <div>
-            <input type="text" name="name" placeholder="Your Name" class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required/>
-            <p class="error-message" id="name-error"></p>
-          </div>
-          <div>
-            <input type="email" name="email" placeholder="Email" class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required/>
-            <p class="error-message" id="email-error"></p>
-          </div>
-          <div>
-            <select name="mentor" class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required>
-              <option value="">Choose Mentor</option>
-              <option value="1">Dr. Smith</option>
-              <option value="2">Ms. Patel</option>
-            </select>
-            <p class="error-message" id="mentor-error"></p>
-          </div>
-          <div>
-            <input type="datetime-local" name="scheduled_time" class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" required/>
-            <p class="error-message" id="time-error"></p>
-          </div>
-          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg shadow transition col-span-1 md:col-span-2">Book Session</button>
-        </form>
-      </div>
-
-    </div>
-  </main>
+      <div id="noSessions" {% if sessions %}hidden{% endif %}>{% include "portal/empty.html" with icon="event_available" message="No upcoming sessions" %}</div>
+    </section>
+    <section class="widget">
+      <div class="panel-head"><h2>Academic overview</h2><a href="{% url 'progress' %}">View progress ›</a></div>
+      <div class="entry"><span>GPA</span><strong>{{ student.average_score|floatformat:"-2" }}/10</strong><span class="push">Attendance</span><strong>{{ student.attendance_percentage|floatformat:"-1" }}%</strong></div>
+      <div class="entry"><span>Screening</span><span class="badge push">{{ screening }}</span></div>
+      {% for item in latest_tests %}<div class="entry"><span>{{ item.subject }} · {{ item.test_name }}</span><strong class="push">{{ item.percentage|floatformat:"-1" }}%</strong></div>{% endfor %}
+    </section>
+  </div>
 </div>
-{% endblock %}
-
-{% block extra_js %}
-<script>
-  const macWindow = document.getElementById("macWindow"),
-        macContent = document.getElementById("macContent"),
-        btnClose = document.getElementById("btnClose"),
-        btnMinimize = document.getElementById("btnMinimize"),
-        btnMaximize = document.getElementById("btnMaximize"),
-        counsellingForm = document.getElementById("counsellingForm");
-
-  let isMaximized = false, isMinimized = false;
-
-  btnClose.addEventListener("click", () => macWindow.style.display = "none");
-
-  btnMinimize.addEventListener("click", () => {
-    if (!isMinimized && !isMaximized) {
-      macContent.style.display = "none";
-      macWindow.style.position = "static";
-      macWindow.style.width = "90%";
-      macWindow.style.height = "auto";
-      macWindow.style.margin = "2rem auto";
-      macWindow.style.borderRadius = "14px";
-    } else if (isMinimized) {
-      macContent.style.display = "block";
-      macWindow.style.position = "static";
-      macWindow.style.width = "90%";
-      macWindow.style.height = "90vh";
-      macWindow.style.margin = "2rem auto";
-      macWindow.style.borderRadius = "14px";
-    }
-    isMinimized = !isMinimized;
-  });
-
-  btnMaximize.addEventListener("click", () => {
-    if (!isMaximized) {
-      macWindow.style.position = "fixed";
-      macWindow.style.top = "0";
-      macWindow.style.left = "0";
-      macWindow.style.width = "100%";
-      macWindow.style.height = "100vh";
-      macWindow.style.margin = "0";
-      macWindow.style.borderRadius = "0";
-    } else {
-      macWindow.style.position = "static";
-      macWindow.style.width = "90%";
-      macWindow.style.height = "90vh";
-      macWindow.style.margin = "2rem auto";
-      macWindow.style.borderRadius = "14px";
-    }
-    macContent.style.display = "block";
-    isMaximized = !isMaximized;
-    if (isMaximized) isMinimized = false;
-  });
-
-  // Real-time form validation
-  const nameInput = counsellingForm.querySelector('input[name="name"]');
-  const emailInput = counsellingForm.querySelector('input[name="email"]');
-  const mentorSelect = counsellingForm.querySelector('select[name="mentor"]');
-  const timeInput = counsellingForm.querySelector('input[name="scheduled_time"]');
-  const errorElements = {
-    name: document.getElementById('name-error'),
-    email: document.getElementById('email-error'),
-    mentor: document.getElementById('mentor-error'),
-    time: document.getElementById('time-error')
-  };
-
-  function validateForm() {
-    let isValid = true;
-    if (!nameInput.value.trim()) {
-      errorElements.name.textContent = "Name is required.";
-      isValid = false;
-    } else {
-      errorElements.name.textContent = "";
-    }
-    if (!emailInput.value.trim() || !emailInput.value.includes('@')) {
-      errorElements.email.textContent = "Valid email is required.";
-      isValid = false;
-    } else {
-      errorElements.email.textContent = "";
-    }
-    if (!mentorSelect.value) {
-      errorElements.mentor.textContent = "Please select a mentor.";
-      isValid = false;
-    } else {
-      errorElements.mentor.textContent = "";
-    }
-    if (!timeInput.value || new Date(timeInput.value) <= new Date()) {
-      errorElements.time.textContent = "Please select a future time.";
-      isValid = false;
-    } else {
-      errorElements.time.textContent = "";
-    }
-    return isValid;
-  }
-
-  counsellingForm.addEventListener('submit', (e) => {
-    if (!validateForm()) {
-      e.preventDefault();
-      alert("Please fix the errors before submitting.");
-    } else if (!confirm("Are you sure you want to book this session?")) {
-      e.preventDefault();
-    }
-  });
-
-  [nameInput, emailInput, mentorSelect, timeInput].forEach(input => {
-    input.addEventListener('input', validateForm);
-  });
-
-  // Cancel session functionality
-  document.querySelectorAll('.cancel-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (confirm("Are you sure you want to cancel this session?")) {
-        fetch(`/cancel-session/${btn.dataset.sessionId}/`, {
-          method: 'POST',
-          headers: {
-            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
-            'Content-Type': 'application/json'
-          }
-        })
-        .then(response => response.json())
-        .then(data => {
-          if (data.success) {
-            btn.parentElement.remove();
-            alert("Session cancelled successfully.");
-          } else {
-            alert("Failed to cancel session.");
-          }
-        })
-        .catch(error => {
-          alert("An error occurred while cancelling the session.");
-          console.error('Error:', error);
-        });
-      }
-    });
-  });
-
-  // Chart.js progress chart
-  const ctx = document.getElementById('progressChart').getContext('2d');
-  new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels: ["Aug", "Sep", "Oct", "Nov"],
-      datasets: [
-        { label: "Attendance %", data: [85, 80, 78, 82], borderColor: "#3b82f6", fill: false, tension: 0.4 },
-        { label: "Assignments %", data: [75, 72, 65, 70], borderColor: "#10b981", fill: false, tension: 0.4 },
-        { label: "Stress Score", data: [50, 60, 70, 65], borderColor: "#f59e0b", fill: false, tension: 0.4 }
-      ]
-    },
-    options: { responsive: true, plugins: { legend: { position: "bottom" } } }
-  });
-</script>
 {% endblock %}

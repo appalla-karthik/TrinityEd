@@ -57,6 +57,10 @@ class SignUpView(CreateView):
         user = self.object
         login(self.request, user)  # Automatically log in the user after signup
 
+        if not settings.EMAIL_HOST_USER or not settings.EMAIL_HOST_PASSWORD:
+            messages.success(self.request, "Welcome to TrinityEd!")
+            return response
+
         # Send welcome email
         subject = 'Welcome to TrinityEd'
         context = {

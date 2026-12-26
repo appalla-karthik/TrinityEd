@@ -1,0 +1,118 @@
+{
+  "1": {
+    "baseline_cv": {
+      "accuracy": 0.8256569652444193,
+      "recall": 0.6455584872471416,
+      "precision": 0.7742616033755274,
+      "f1": 0.7040767386091127,
+      "auc": 0.8581883903548567,
+      "tn": 2188,
+      "fp": 214,
+      "fn": 403,
+      "tp": 734
+    },
+    "selected_cv": {
+      "accuracy": 0.8485447866628991,
+      "recall": 0.7616534740545294,
+      "precision": 0.7656940760389036,
+      "f1": 0.763668430335097,
+      "auc": 0.8839368687922773,
+      "tn": 2137,
+      "fp": 265,
+      "fn": 271,
+      "tp": 866
+    },
+    "threshold": 0.36,
+    "params": {
+      "ccp_alpha": 0.0,
+      "criterion": "friedman_mse",
+      "init": null,
+      "learning_rate": 0.06,
+      "loss": "log_loss",
+      "max_depth": 3,
+      "max_features": null,
+      "max_leaf_nodes": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 12,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "n_estimators": 110,
+      "n_iter_no_change": null,
+      "random_state": 42,
+      "subsample": 1.0,
+      "tol": 0.0001,
+      "validation_fraction": 0.1,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "test": {
+      "accuracy": 0.8305084745762712,
+      "recall": 0.7535211267605634,
+      "precision": 0.7278911564625851,
+      "f1": 0.740484429065744,
+      "auc": 0.888747627194113,
+      "tn": 521,
+      "fp": 80,
+      "fn": 70,
+      "tp": 214
+    }
+  },
+  "2": {
+    "baseline_cv": {
+      "accuracy": 0.8530658378072902,
+      "recall": 0.7000879507475813,
+      "precision": 0.8164102564102564,
+      "f1": 0.7537878787878788,
+      "auc": 0.8940319815574387,
+      "tn": 2223,
+      "fp": 179,
+      "fn": 341,
+      "tp": 796
+    },
+    "selected_cv": {
+      "accuracy": 0.8677592540265612,
+      "recall": 0.7880386983289358,
+      "precision": 0.7978628673196795,
+      "f1": 0.7929203539823009,
+      "auc": 0.9133740059771358,
+      "tn": 2175,
+      "fp": 227,
+      "fn": 241,
+      "tp": 896
+    },
+    "threshold": 0.37,
+    "params": {
+      "ccp_alpha": 0.0,
+      "criterion": "friedman_mse",
+      "init": null,
+      "learning_rate": 0.06,
+      "loss": "log_loss",
+      "max_depth": 3,
+      "max_features": null,
+      "max_leaf_nodes": null,
+      "min_impurity_decrease": 0.0,
+      "min_samples_leaf": 12,
+      "min_samples_split": 2,
+      "min_weight_fraction_leaf": 0.0,
+      "n_estimators": 110,
+      "n_iter_no_change": null,
+      "random_state": 42,
+      "subsample": 1.0,
+      "tol": 0.0001,
+      "validation_fraction": 0.1,
+      "verbose": 0,
+      "warm_start": false
+    },
+    "test": {
+      "accuracy": 0.8564971751412429,
+      "recall": 0.7746478873239436,
+      "precision": 0.7773851590106007,
+      "f1": 0.7760141093474426,
+      "auc": 0.9051756462234304,
+      "tn": 538,
+      "fp": 63,
+      "fn": 64,
+      "tp": 220
+    }
+  }
+}

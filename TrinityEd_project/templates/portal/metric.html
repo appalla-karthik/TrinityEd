@@ -1,0 +1,4 @@
+<article class="widget metric {{ color }}">
+  <span class="metric-icon"><span class="material-icons" aria-hidden="true">{{ icon }}</span></span>
+  <div><h2>{{ label }}</h2><p>{{ value }}{% if suffix %}<small{% if suffix == "%" %} class="percent"{% endif %}>{% if suffix != "%" %} {% endif %}{{ suffix }}</small>{% endif %}</p></div>
+</article>

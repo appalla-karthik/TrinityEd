@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load static %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'student/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'portal/pages.css' %}">
+  {% block charts %}<script defer src="{% static 'desktop/chart.umd.js' %}"></script>{% endblock %}
+  <script defer src="{% static 'portal/pages.js' %}"></script>
+{% endblock %}
+{% block content %}
+<div class="desktop-window" id="macWindow" role="region" aria-labelledby="windowTitle">
+  {% block titlebar %}{% endblock %}
+  <main id="macContent" class="flex-1 p-8 overflow-y-auto">
+    <div class="student-space portal">
+      {% block panel %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

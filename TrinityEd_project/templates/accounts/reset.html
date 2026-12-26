@@ -1,0 +1,7 @@
+{% extends "accounts/window.html" %}
+{% block title %}Reset password{% endblock %}
+{% block heading %}Forgot password?{% endblock %}
+{% block intro %}Enter your account email to request a password reset link.{% endblock %}
+{% block fields %}{% include "accounts/field.html" with field=form.email label="Email" %}{% endblock %}
+{% block submit %}Send reset link{% endblock %}
+{% block footer %}<a href="{% url 'login' %}">Back to sign in</a>{% endblock %}

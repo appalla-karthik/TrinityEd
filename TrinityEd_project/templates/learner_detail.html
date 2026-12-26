@@ -1,15 +1,24 @@
-{% extends "base.html" %}
-{% block content %}
-<div class="p-6">
-  <h2 class="text-2xl font-bold mb-4">{{ learner.name }}</h2>
-  <div class="space-y-3">
-    <p><strong>Email:</strong> {{ learner.email }}</p>
-    <p><strong>Enrollment No:</strong> {{ learner.enrollment_no }}</p>
-    <p><strong>Course:</strong> {{ learner.course }}</p>
-    <p><strong>Year:</strong> {{ learner.year }}</p>
-    <p><strong>Attendance:</strong> {{ learner.attendance_percentage }}%</p>
-    <p><strong>Performance:</strong> {{ learner.performance_score }}</p>
+{% extends "portal/page.html" %}
+{% block title %}Learner Details | TrinityEd{% endblock %}
+{% block titlebar %}{% include 'window_titlebar.html' with title="Learner Details" icon="img/student.png" %}{% endblock %}
+{% block charts %}{% endblock %}
+{% block panel %}
+<header class="app-heading">
+  <div class="profile-title">
+    <p class="eyebrow">Student directory</p>
+    <h1>{{ learner.get_full_name|default:learner.username }}</h1>
   </div>
-  <a href="{% url 'student_list' %}" class="mt-4 inline-block px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700">Back</a>
-</div>
+  <a class="secondary push" href="{% url 'student_list' %}">Student directory ›</a>
+</header>
+<section class="widget">
+  <h2>Student details</h2>
+  <p class="entry">Email <strong class="push">{{ learner.email|default:"—" }}</strong></p>
+  <p class="entry">Enrollment <strong class="push">{{ learner.student.enrollment_no|default:"—" }}</strong></p>
+  <p class="entry">Course <strong class="push">{{ learner.student.course|default:"—" }}</strong></p>
+  <p class="entry">Year <strong class="push">{{ learner.student.year|default:"—" }}</strong></p>
+  {% if learner.student %}
+    <p class="entry">Attendance <strong class="push">{{ learner.student.attendance_percentage }}%</strong></p>
+    <p class="entry">GPA <strong class="push">{{ learner.student.average_score }}/10</strong></p>
+  {% endif %}
+</section>
 {% endblock %}

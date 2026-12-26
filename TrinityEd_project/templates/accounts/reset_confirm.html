@@ -1,0 +1,10 @@
+{% extends "accounts/window.html" %}
+{% block title %}Reset password{% endblock %}
+{% block heading %}{% if validlink %}New password{% else %}Link unavailable{% endif %}{% endblock %}
+{% block intro %}{% if validlink %}Choose a new password for TrinityEd.{% else %}This link has expired or already been used.{% endif %}{% endblock %}
+{% block fields %}
+  {% include "accounts/field.html" with field=form.new_password1 label="New password" %}
+  {% include "accounts/field.html" with field=form.new_password2 label="Confirm password" %}
+{% endblock %}
+{% block submit %}Update password{% endblock %}
+{% block footer %}{% if validlink %}<a href="{% url 'login' %}">Back to sign in</a>{% else %}<a href="{% url 'forgot_password' %}">Request a new link</a>{% endif %}{% endblock %}

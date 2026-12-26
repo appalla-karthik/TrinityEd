@@ -1,15 +1,19 @@
-{% extends "base.html" %}
-{% block content %}
-<div class="container mx-auto p-6">
-    <h1 class="text-2xl font-bold mb-4">Add Student</h1>
-    <form method="post">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <div class="mb-4">
-            <label for="id_enrollment_no" class="block text-sm font-medium text-gray-700">Enrollment Number</label>
-            <input type="text" name="enrollment_no" id="id_enrollment_no" class="mt-1 block w-full border-gray-300 rounded-md shadow-sm" value="{{ form.initial.enrollment_no|default:'' }}">
-        </div>
-        <button type="submit" class="bg-blue-500 text-white px-4 py-2 rounded">Save</button>
-    </form>
-</div>
+{% extends "portal/page.html" %}
+{% block title %}Add Student | TrinityEd{% endblock %}
+{% block titlebar %}{% include 'window_titlebar.html' with title="Add Student" icon="img/student.png" %}{% endblock %}
+{% block charts %}{% endblock %}
+{% block panel %}
+<header class="app-heading">
+  <div class="profile-title">
+    <p class="eyebrow">Student directory</p>
+    <h1>Add student</h1>
+  </div>
+</header>
+<section class="widget">
+  <h2>Student details</h2>
+  <form class="fields" method="post">
+    {% csrf_token %}{{ form.as_p }}
+    <button class="primary">Save student</button>
+  </form>
+</section>
 {% endblock %}
