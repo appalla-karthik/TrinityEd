@@ -13,7 +13,7 @@ def create_student_for_user(sender, instance, created, **kwargs):
     Automatically create/update a Student object 
     whenever a User with role='student' is saved.
     """
-    if instance.role == 'student':
+    if instance.role == 'student' and not instance.is_superuser:
         Student.objects.update_or_create(
             user=instance,
             defaults={

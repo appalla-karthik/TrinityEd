@@ -1,0 +1,5 @@
+{% extends "accounts/window.html" %}
+{% block title %}Application received{% endblock %}
+{% block heading %}Application received{% endblock %}
+{% block intro %}Your application is awaiting admin approval. Sign in with your username and password to check its status.{% endblock %}
+{% block footer %}<a href="{% url 'login' %}">Go to sign in</a> &middot; <a href="{% url 'home' %}">Return home</a>{% endblock %}

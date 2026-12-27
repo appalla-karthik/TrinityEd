@@ -22,7 +22,7 @@ class CustomLoginView(LoginView):
     def get_success_url(self):
         next_url = self.request.GET.get('next')
         user = self.request.user
-        if next_url and 'mentor_dashboard' in next_url:
+        if (user.is_mentor or user.is_admin_user) and next_url and 'mentor_dashboard' in next_url:
             from urllib.parse import urlparse, parse_qs
             path = urlparse(next_url).path
             if '/mentor_dashboard/' in path:
@@ -32,10 +32,10 @@ class CustomLoginView(LoginView):
                     return reverse_lazy('mentor_dashboard', kwargs={'student_id': student_id})
                 except (ValueError, IndexError):
                     pass  # Fall back to default redirect
-        if user.is_student:
-            return reverse_lazy('student', kwargs={'student_id': user.student.id}) if hasattr(user, 'student') else reverse_lazy('home')
-        elif user.is_mentor or user.is_admin_user:
+        if user.is_mentor or user.is_admin_user:
             return reverse_lazy('mentor_dashboard')
+        if user.is_student and hasattr(user, 'student'):
+            return reverse_lazy('student', kwargs={'student_id': user.student.id})
         return reverse_lazy('home')
     
 class SignUpView(CreateView):
@@ -48,8 +48,6 @@ class SignUpView(CreateView):
         user = self.object
         if user.is_student:
             return reverse_lazy('student', kwargs={'student_id': user.student.id}) if hasattr(user, 'student') else reverse_lazy('home')
-        elif user.is_mentor or user.is_admin_user:
-            return reverse_lazy('mentor_dashboard', kwargs={'student_id': user.id})
         return reverse_lazy('home')
 
     def form_valid(self, form):

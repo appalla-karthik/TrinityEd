@@ -50,7 +50,7 @@ To retrain, first download the archive using the command below. Run these comman
 
 ## Configuration
 
-Use TrinityEd_project/.env.local or process environment variables. Keep secrets outside Git. Set DJANGO_SECRET_KEY for stable sessions. Without it debug mode creates a temporary key. Set DJANGO_DEBUG=0 and DJANGO_ALLOWED_HOSTS for deployment. Configure GEMINI_API_KEY and EMAIL_HOST_USER / EMAIL_HOST_PASSWORD separately if needed. Without credentials the app skips welcome emails and chatbot requests return 503. Public signup creates students. Administrators assign mentor or admin roles.
+Use TrinityEd_project/.env.local or process environment variables. Keep secrets outside Git. Set DJANGO_SECRET_KEY for stable sessions. Without it debug mode creates a temporary key. Set DJANGO_DEBUG=0 and DJANGO_ALLOWED_HOSTS for deployment. Configure GEMINI_API_KEY and EMAIL_HOST_USER / EMAIL_HOST_PASSWORD separately if needed. Without credentials the app skips welcome emails and chatbot requests return 503. Student signup creates a student immediately. Mentor signup creates an inactive application. Only administrators can approve mentors or allocate students.
 
 Earlier commits include an environment file, a database and backups. These files are excluded from the current checkout. Rotate previously committed credentials and review historical data and uploads before sharing or deploying. Untracking files does not erase older commits.
 
@@ -127,3 +127,12 @@ The shared title bar uses templates/window_titlebar.html and static/desktop/wind
 Click the window title or hover on green for layout options. Double-click the title bar to toggle zoom. Drag to the top or sides to snap. Alt+Up, Alt+Down and Alt+M maximize, restore and minimize. Click a dock app to launch or focus its window. The filled dot indicates the active app, dim dots indicate other open windows and hollow dots indicate minimized windows. The dock hides on maximize and returns at the bottom edge. Escape restores the last hidden window when none are open.
 
 The first page renders normally. The desktop opens additional Django views in same-origin frames so their forms, scroll positions and chart instances survive switching. The shell manages position, stacking and dock state in memory. Reloading the top-level page or logging out ends that desktop session. Only app views opt into SAMEORIGIN framing. The app shell and dock are in static/desktop/workspace.js and dock.js.
+
+### Mentor registration and assignment
+
+1. Apply through `/accounts/signup/mentor/`. Supply your institution, department and work email. Signing in with the correct credentials displays pending or declined status. There is no automatic email verification.
+2. As an app admin or Django superuser, open **Manage mentors** on the dashboard or go to `/accounts/mentoring/`. Verify the applicant independently, then approve or decline. The application records the reviewer and decision time. Approval enables sign-in.
+3. In **Student assignments**, search by name or ID. Choose an active mentor and save. New and existing students start unassigned. One mentor can supervise many students. Choosing another mentor transfers access. Choose **Unassigned** to remove access.
+4. **My Students** and individual screening, alerts, reporting and support tools follow the current assignment. An admin can still see all students. Previously booked sessions keep their original mentor. New bookings use the assigned mentor. Existing intervention plans keep their owner and can also be managed by the administrator.
+
+For local administration run `python manage.py createsuperuser`. For a fresh Render demo, the optional `TRINITY_REVIEWER_HASH` variable accepts a Django password hash. On startup, `bootstrap_reviewer` creates an app-only admin named `trinity_reviewer` if missing. It does not grant Django staff permissions or replace an existing password. Keep the credential outside Git. Free SQLite storage can lose applications and assignments on restart.

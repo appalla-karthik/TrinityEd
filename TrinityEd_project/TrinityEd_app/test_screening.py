@@ -46,8 +46,8 @@ class ScreeningTests(TestCase):
         self.url = reverse("screening")
         self.mentor = User.objects.create(username="faculty", role="mentor")
         self.client.force_login(self.mentor)
-        self.student = Student.objects.create(name="Test")
-        self.other = Student.objects.create(name="Other")
+        self.student = Student.objects.create(mentor=self.mentor, name="Test")
+        self.other = Student.objects.create(mentor=self.mentor, name="Other")
         self.row = dict(student_id=self.student.pk, admission_grade=140, prior_grade=140,
                         fees_current="Yes", debtor="no", scholarship=0, s1_credited=0,
                         s1_enrolled=6, s1_evaluations=6, s1_approved=0, s1_grade=0,
@@ -65,6 +65,16 @@ class ScreeningTests(TestCase):
             "mode": "csv", "action": "save" if token else "preview", "confirmation": token or "",
             "file": SimpleUploadedFile("data.csv", csvfile.getvalue().encode("utf-8-sig")),
         })
+
+    def test_reassign_blocks_commit_and_mixed_csv(self):
+        data = dict(self.row, revision=self.read()["revision"], action="preview")
+        preview = self.client.post(self.url, data).json()
+        self.student.mentor = None
+        self.student.save(update_fields=["mentor"])
+        result = self.client.post(self.url, dict(data, action="save", confirmation=preview["confirmation"]))
+        self.assertEqual(result.status_code, 400)
+        self.assertEqual(self.upload([dict(self.row, student_id=self.other.pk), self.row]).status_code, 400)
+        self.assertFalse(AcademicSnapshot.objects.exists())
 
     def test_preview_and_live_update(self):
         rev = self.read()["revision"]

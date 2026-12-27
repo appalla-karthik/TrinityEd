@@ -29,13 +29,14 @@ class StudentAdmin(admin.ModelAdmin):
     list_display = (
         'name',
         'user',
+        'mentor',
         'attendance_percentage',
         'average_score',
         'is_at_risk',
         'enrollment_date',
     )
     search_fields = ('name', 'user__username')
-    list_filter = ('is_at_risk',)
+    list_filter = ('is_at_risk', 'mentor')
 
 # ----------------- Attendance -----------------
 @admin.register(Attendance)

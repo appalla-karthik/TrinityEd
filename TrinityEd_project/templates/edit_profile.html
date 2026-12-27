@@ -15,7 +15,7 @@
   <form method="post" class="fields paired">
     {% csrf_token %}
     <label>Name<input name="student_name" value="{{ student_name }}" maxlength="100" required></label>
-    {% if student.user %}<label>Email<input type="email" name="email" value="{{ email }}" required></label>{% endif %}
+    {% if student.user %}<label>Email<input type="email" name="email" value="{{ email }}" required {% if user.is_mentor and not user.is_admin_user %}readonly{% endif %}></label>{% endif %}
     <label>Phone<input name="phone" value="{{ phone }}" maxlength="15"></label>
     <label>Grade<input name="grade" value="{{ grade }}" maxlength="20"></label>
     <label>Area of interest<textarea name="area_of_interest">{{ area_of_interest }}</textarea></label>

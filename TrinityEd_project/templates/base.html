@@ -45,7 +45,7 @@
         <li class="app"><a href="#mentors"><img alt="" draggable="false" src="{% static 'img/mentor.png' %}"/><span class="tooltip">For Mentors</span></a><div class="indicator"></div></li>
         <li class="app"><a href="#students"><img alt="" draggable="false" src="{% static 'img/student.png' %}"/><span class="tooltip">For Students</span></a><div class="indicator"></div></li>
         <li class="app"><a href="{% url 'login' %}"><img alt="" draggable="false" src="{% static 'img/getstarted.png' %}"/><span class="tooltip">Get Started</span></a><div class="indicator"></div></li>
-      {% elif user.is_authenticated and user.role == "student" %}
+      {% elif user.is_authenticated and user.role == "student" and not user.is_admin_user %}
         <!-- 🔹 Student Dock -->
         {% if user.student.id %}
           <li class="app"><a href="{% url 'student' student_id=user.student.id %}"><span class="dock-tile"><img alt="" draggable="false" src="{% static 'img/StudentDashboard.png' %}" /></span><span class="tooltip">Dashboard</span></a><div class="indicator"></div></li>
@@ -57,7 +57,7 @@
         <li class="app"><a href="{% url 'chatbot' %}"><span class="dock-tile"><img alt="" draggable="false" src="{% static 'img/chatbot.png' %}"/></span><span class="tooltip">AI Counsellor</span></a><div class="indicator"></div></li>
         <li class="app"><a href="{% url 'resources' %}"><span class="dock-tile"><img alt="" draggable="false" src="{% static 'img/Resources.png' %}"/></span><span class="tooltip">Resources</span></a><div class="indicator"></div></li>
         <li class="app dock-exit"><a href="{% url 'logout' %}"><span class="dock-tile"><img alt="" draggable="false" src="{% static 'img/logout.png' %}"/></span><span class="tooltip">Logout</span></a><div class="indicator"></div></li>
-      {% elif user.role == "mentor" or user.role == "admin" %}
+      {% elif user.role == "mentor" or user.is_admin_user %}
         <!-- 🔹 Mentor Dock -->
         <li class="app"><a href="{% url 'mentor_dashboard' %}"><img alt="" draggable="false" src="{% static 'img/mentordashboard.png' %}"/><span class="tooltip">Overview</span></a><div class="indicator"></div></li>
         <li class="app"><a href="{% url 'attendance' %}"><img alt="" draggable="false" src="{% static 'img/attendance.png' %}"/><span class="tooltip">Attendance</span></a><div class="indicator"></div></li>

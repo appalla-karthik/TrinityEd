@@ -78,7 +78,9 @@ class RiskTests(TestCase):
         self.assertTrue(Alert.objects.get().is_read)
 
     def test_mentor(self):
-        self.client.force_login(User.objects.create(username="m", role="mentor"))
+        mentor = User.objects.create(username="m", role="mentor")
+        Student.objects.all().update(mentor=mentor)
+        self.client.force_login(mentor)
         response = self.client.get("/mentor_dashboard/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["at_risk"], 1)
@@ -103,7 +105,9 @@ class RiskTests(TestCase):
 
     def test_read_persists(self):
         call_command("sync_risk_alerts")
-        self.client.force_login(User.objects.create(username="m", role="mentor"))
+        mentor = User.objects.create(username="m", role="mentor")
+        Student.objects.all().update(mentor=mentor)
+        self.client.force_login(mentor)
         alert = Alert.objects.get()
         response = self.client.post("/alerts/mark-read/", {"ids": [alert.pk]}, content_type="application/json")
         self.assertEqual(response.json()["updated"], 1)
@@ -209,7 +213,9 @@ class StudentDashboardTests(TestCase):
         progress = self.client.get(reverse("progress"))
         self.assertEqual(progress.context["grade_summary"][0]["score"], 90)
         self.assertEqual(progress.context["attendance_data"], "[90.0]")
-        self.client.force_login(User.objects.create(username="faculty", role="mentor"))
+        mentor = User.objects.create(username="faculty", role="mentor")
+        Student.objects.all().update(mentor=mentor)
+        self.client.force_login(mentor)
         page = self.client.get(reverse("mentor_dashboard"))
         self.assertEqual(page.context["attendance_data"], "[80.0]")
         self.assertContains(page, "&amp; B")

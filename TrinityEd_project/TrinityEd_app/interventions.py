@@ -11,6 +11,7 @@ from django.views.decorators.http import require_http_methods
 from .forms import feature_label
 from .models import Attendance, Intervention, Performance, RiskEvent, Student
 from .monitor_views import staff_only
+from .views import visible_students
 
 
 def suggestions(student, event):
@@ -169,7 +170,7 @@ def interventions(request):
     key = data.get("student","")
     if not key.isascii() or not key.isdecimal() or len(key)>18:
         return invalid("Choose a student.")
-    students=Student.objects.all()
+    students=visible_students(request.user)
     if request.method=="POST":
         students=students.select_for_update()
     student=students.filter(pk=key).first()
@@ -178,7 +179,7 @@ def interventions(request):
     event=RiskEvent.objects.filter(snapshot_id=key).order_by("-pk").first()
     if request.method=="POST":
         return change(request,student,event)
-    plans=Intervention.objects.select_related("owner","student","baseline","followup").order_by("due","-pk")
+    plans=Intervention.objects.filter(student__in=students).select_related("owner","student","baseline","followup").order_by("due","-pk")
     queue=plans.filter(closed_at__isnull=True)
     if data.get("scope")=="student":
         queue=queue.filter(student=student)

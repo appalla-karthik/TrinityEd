@@ -24,6 +24,7 @@
         <img class="app-icon" src="{% static 'auth/trinity.svg' %}" width="76" height="76" alt="">
         <h1 id="heading">{% block heading %}{% endblock %}</h1>
         <p>{% block intro %}{% endblock %}</p>
+        {% block switch %}{% endblock %}
       </header>
       {% if form %}
       <form method="post">

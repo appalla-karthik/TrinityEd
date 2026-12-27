@@ -22,6 +22,7 @@
             {% if student_course %}<span>{{ student_course }}</span>{% endif %}
             <span>{% if grade %}{{ grade }}{% else %}Year {{ student_year }}{% endif %}</span>
             <span>Student ID {{ enrollment_no|default:student_id }}</span>
+            <span>{% if assigned_mentor %}Mentor &middot; {{ assigned_mentor.get_full_name|default:assigned_mentor.username }}{% else %}Awaiting mentor assignment{% endif %}</span>
           </div>
         </div>
         <a href="{% url 'edit_profile' student_id %}" id="editProfileBtn" aria-haspopup="dialog" class="glass-edit">
@@ -125,7 +126,7 @@
       {% csrf_token %}
       <h2 id="profileHeading">Edit profile</h2>
       <label>Name<input name="student_name" value="{{ student_name }}" required maxlength="100" autocomplete="name"></label>
-      {% if has_login %}<label>Email<input type="email" name="email" value="{{ email }}" required maxlength="254" autocomplete="email"></label>{% endif %}
+      {% if has_login %}<label>Email<input type="email" name="email" value="{{ email }}" required maxlength="254" autocomplete="email" {% if not own_dashboard and not user.is_admin_user %}readonly{% endif %}></label>{% endif %}
       <div class="profile-pair">
         <label>Phone<input type="tel" name="phone" value="{{ phone }}" maxlength="15" autocomplete="tel"></label>
         <label>Grade<input name="grade" value="{{ grade }}" maxlength="20"></label>

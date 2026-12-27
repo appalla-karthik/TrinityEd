@@ -20,7 +20,7 @@ class MonitoringTests(TestCase):
     def setUp(self):
         self.mentor = User.objects.create(username="mentor", role="mentor")
         self.client.force_login(self.mentor)
-        self.student = Student.objects.create(name="A")
+        self.student = Student.objects.create(mentor=self.mentor, name="A")
         self.base = dict(admission_grade=140, prior_grade=140, fees_current=True, debtor=False,
                          scholarship=False, s1_credited=0, s1_enrolled=6, s1_evaluations=6,
                          s1_approved=2, s1_grade=11, s1_without_evaluations=0)
@@ -114,7 +114,7 @@ class MonitoringTests(TestCase):
 
     def test_cohort_metrics_and_cutoff(self):
         for i in range(30):
-            student=Student.objects.create(name=str(i))
+            student=Student.objects.create(mentor=self.mentor, name=str(i))
             record=AcademicSnapshot.objects.create(student=student, **self.base)
             RiskOutcome.objects.create(snapshot=record, observed_on=self.today,
                                        result="dropout" if i<20 else "graduate")

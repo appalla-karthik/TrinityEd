@@ -16,6 +16,8 @@ class LabTests(TestCase):
     def setUpTestData(cls):
         cls.mentor = User.objects.create(username="mentor", role="mentor")
         cls.student = User.objects.create(username="learner", role="student")
+        cls.student.student.mentor = cls.mentor
+        cls.student.student.save(update_fields=["mentor"])
 
     def setUp(self):
         self.client.force_login(self.mentor)

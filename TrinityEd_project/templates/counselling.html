@@ -17,13 +17,12 @@
       <label>Name<input name="name" required maxlength="100" autocomplete="name" value="{{ student.name }}"></label>
       <label>Email<input name="email" type="email" required autocomplete="email" value="{{ user.email }}"></label>
       <label>Mentor<select name="mentor" required>
-        <option value="">Choose a mentor</option>
         {% for mentor in mentors %}<option value="{{ mentor.pk }}">{{ mentor.get_full_name|default:mentor.username }} ({{ mentor.username }})</option>{% endfor %}
       </select></label>
       <label>Date and time <span class="muted" id="timeZone">(UTC)</span><input type="datetime-local" name="scheduled_time" required></label>
       <button class="primary">Request session</button>
     </form>
-    {% else %}{% include "portal/empty.html" with icon="event" message="No mentors available for booking yet" %}{% endif %}
+    {% else %}{% include "portal/empty.html" with icon="event" message="An administrator will assign your mentor before you can book a session." %}{% endif %}
   </section>
   <div class="stack">
     <section class="widget">

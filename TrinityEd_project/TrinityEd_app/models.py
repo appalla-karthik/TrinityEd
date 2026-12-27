@@ -8,6 +8,10 @@ from datetime import date
 
 # ----------------- Student -----------------
 class Student(models.Model):
+    mentor = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="mentees",
+        limit_choices_to={"role": "mentor", "is_active": True},
+    )
     user = models.OneToOneField(User, on_delete=models.CASCADE, null=True, blank=True)
     name = models.CharField(max_length=100)
     grade = models.CharField(max_length=20, null=True, blank=True)

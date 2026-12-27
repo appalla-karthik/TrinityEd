@@ -14,7 +14,7 @@ class InterventionTests(TestCase):
         self.owner=User.objects.create(username="mentor",role="mentor")
         self.other=User.objects.create(username="other",role="mentor")
         self.client.force_login(self.owner)
-        self.student=Student.objects.create(name="Learner",need_counselling="yes")
+        self.student=Student.objects.create(mentor=self.owner, name="Learner",need_counselling="yes")
         self.record=AcademicSnapshot.objects.create(student=self.student,admission_grade=140,
             prior_grade=140,fees_current=False,debtor=True,scholarship=False,**semester(1,1))
         self.url=reverse("interventions")
@@ -85,6 +85,8 @@ class InterventionTests(TestCase):
 
     def test_permissions(self):
         pk=self.create()
+        self.student.mentor = self.other
+        self.student.save(update_fields=["mentor"])
         self.client.force_login(self.other)
         self.assertFalse(self.read()["plans"][0]["editable"])
         self.assertEqual(self.request("start",id=pk,revision=1).status_code,403)

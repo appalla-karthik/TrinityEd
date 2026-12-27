@@ -1,19 +1,36 @@
 {% extends "accounts/window.html" %}
-{% block title %}Sign up{% endblock %}
-{% block size %}signup{% endblock %}
-{% block heading %}Create your account{% endblock %}
-{% block intro %}Join TrinityEd as a student{% endblock %}
+{% block title %}{% if mentor %}Mentor application{% else %}Sign up{% endif %}{% endblock %}
+{% block size %}signup{% if mentor %} mentor-application{% endif %}{% endblock %}
+{% block heading %}{% if mentor %}Apply as a mentor{% else %}Create your account{% endif %}{% endblock %}
+{% block intro %}{% if mentor %}An administrator will review your application before you can sign in.{% else %}Join TrinityEd as a student{% endif %}
+{% endblock %}
+{% block switch %}
+  <nav class="role-switch" aria-label="Account type">
+    <a href="{% url 'signup' %}" {% if not mentor %}aria-current="page"{% endif %}>Student</a>
+    <a href="{% url 'mentor_signup' %}" {% if mentor %}aria-current="page"{% endif %}>Mentor</a>
+  </nav>{% endblock %}
 {% block fields %}
   <div class="pair names">
     {% include "accounts/field.html" with field=form.first_name label="First name" %}
     {% include "accounts/field.html" with field=form.last_name label="Last name" %}
   </div>
+  {% if mentor %}
+  <div class="pair">
+    {% include "accounts/field.html" with field=form.institution label="Institution" %}
+    {% include "accounts/field.html" with field=form.department label="Department" %}
+  </div>
+  <div class="pair">
+    {% include "accounts/field.html" with field=form.email label="Work email" %}
+    {% include "accounts/field.html" with field=form.username label="Username" %}
+  </div>
+  {% else %}
   {% include "accounts/field.html" with field=form.email label="Email" %}
   {% include "accounts/field.html" with field=form.username label="Username" %}
+  {% endif %}
   <div class="pair passwords">
     {% include "accounts/field.html" with field=form.password1 label="Password" %}
     {% include "accounts/field.html" with field=form.password2 label="Confirm password" %}
   </div>
 {% endblock %}
-{% block submit %}Create account{% endblock %}
+{% block submit %}{% if mentor %}Submit application{% else %}Create account{% endif %}{% endblock %}
 {% block footer %}Already have an account? <a href="{% url 'login' %}">Sign in</a>{% endblock %}

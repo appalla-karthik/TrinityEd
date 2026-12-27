@@ -1,0 +1,71 @@
+{% extends "portal/page.html" %}
+{% load static %}
+{% block title %}Mentor management | TrinityEd{% endblock %}
+{% block titlebar %}{% include "window_titlebar.html" with title="Mentor management" icon="img/mentor.png" %}{% endblock %}
+{% block charts %}<link rel="stylesheet" href="{% static 'portal/mentoring.css' %}">{% endblock %}
+{% block panel %}
+<header class="app-heading">
+  <span class="app-symbol" aria-hidden="true"><span class="material-icons">supervisor_account</span></span>
+  <div><p class="eyebrow">Administration</p><h1>Mentor management</h1></div>
+  <a class="secondary push" href="{% url 'mentor_dashboard' %}">Overview</a>
+</header>
+<section class="student-metrics stat-row" aria-label="Mentoring summary">
+  {% include "portal/metric.html" with label="Pending reviews" value=pending|length icon="schedule" color="amber" %}
+  {% include "portal/metric.html" with label="Active mentors" value=mentors|length icon="school" color="sky" %}
+  {% include "portal/metric.html" with label="Unassigned students" value=unassigned icon="group_add" color="violet" %}
+</section>
+<section class="widget">
+  <div class="panel-head"><h2>Mentor applications</h2></div>
+  {% if pending %}<p class="muted">Verify the work email and institution before approving access.</p>{% endif %}
+  {% for item in pending %}
+    <article class="entry mentor-row">
+      <span class="monogram">{{ item.user.first_name|first }}{{ item.user.last_name|first }}</span>
+      <div><strong>{{ item.user.get_full_name }}</strong> &middot; @{{ item.user.username }}
+        <p>{{ item.department }} &middot; {{ item.institution }}</p>
+        <small class="muted">{{ item.user.email }} &middot; {{ item.submitted_at|date:"M j, Y" }}</small>
+      </div>
+      <form class="push mentor-actions" method="post" action="{% url 'review_mentor' item.pk %}">
+        {% csrf_token %}
+        <button class="danger" name="decision" value="reject">Decline</button>
+        <button class="primary" name="decision" value="approve">Approve</button>
+      </form>
+    </article>
+  {% empty %}{% include "portal/empty.html" with message="No applications waiting for review" icon="task_alt" %}{% endfor %}
+  {% if history %}
+  <details class="review-log">
+    <summary>Recent decisions</summary>
+    {% for item in history %}
+      <div class="entry mentor-row"><strong>{{ item.user.get_full_name }}</strong><span class="muted">{{ item.reviewed_by.username }} &middot; {{ item.reviewed_at|date:"M j, Y" }}</span>
+      <span class="badge push">{{ item.get_status_display }}</span></div>
+    {% endfor %}
+  </details>
+  {% endif %}
+</section>
+<section class="widget filterable">
+  <div class="panel-head">
+    <h2>Student assignments</h2>
+    <label class="find"><span class="material-icons" aria-hidden="true">search</span><input type="search" placeholder="Name or student ID" aria-label="Search students"></label>
+  </div>
+  <p class="muted">Choose one mentor per student. The number beside each mentor shows their current student count.</p>
+  {% for student in students %}
+    <article class="entry mentor-row" data-record data-search="{{ student.name }} {{ student.enrollment_no|default:student.pk }} {{ student.user.username }}">
+      <span class="monogram">{{ student.name|first }}</span>
+      <div><strong>{{ student.name }}</strong>
+        <p class="muted">ID {{ student.enrollment_no|default:student.pk }} &middot; Year {{ student.year }}{% if student.user %} &middot; @{{ student.user.username }}{% endif %}</p>
+      </div>
+      <form class="push mentor-actions" method="post" action="{% url 'assign_mentor' student.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="previous" value="{{ student.mentor_id|default_if_none:'' }}">
+        <select name="mentor" aria-label="Mentor for {{ student.name }}">
+          <option value="">Unassigned</option>
+          {% for person in mentors %}
+          <option value="{{ person.pk }}" {% if student.mentor_id == person.pk %}selected{% endif %}>{{ person.get_full_name|default:person.username }} &middot; @{{ person.username }} ({{ person.load }})</option>
+          {% endfor %}
+        </select>
+        <button class="secondary">Save</button>
+      </form>
+    </article>
+  {% empty %}{% include "portal/empty.html" with message="New student accounts will appear here" icon="people" %}{% endfor %}
+  <p class="muted no-match" hidden>No matching students.</p>
+</section>
+{% endblock %}

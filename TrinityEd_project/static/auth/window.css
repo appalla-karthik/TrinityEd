@@ -168,3 +168,40 @@ ul { list-style: none; padding: 0; margin: 0; }
   .signup form { gap: 12px; }
   .signup footer { margin-top: 16px; padding-block: 14px 16px; }
 }
+
+.role-switch {
+  margin: 16px auto 0;
+  display: flex;
+  background: rgba(74, 94, 130, .12);
+  border-radius: 10px;
+  padding: 3px;
+  max-width: 274px;
+}
+.role-switch a {
+  flex: 1;
+  color: #40516b;
+  font-weight: 600;
+  padding: 7px 12px;
+  font-size: 14px;
+  text-decoration: none;
+  border-radius: 8px;
+}
+.role-switch [aria-current] {
+  color: #105eb8;
+  background: #fff;
+  box-shadow: 0 1px 4px #172d5430, 0 0 0 1px #1934640c;
+}
+@media (max-width: 480px) {
+  .signup form .pair { grid-template-columns: 1fr; }
+}
+
+@media (min-width: 481px) and (max-height: 790px) {
+  body:has(.mentor-application) { padding-block: 10px; }
+  .mentor-application header { padding-block: 12px; }
+  .mentor-application .app-icon { width: 42px; height: 42px; margin-bottom: 5px; }
+  .mentor-application h1 { font-size: 25px; }
+  .mentor-application .role-switch { margin-top: 10px; }
+  .mentor-application form { gap: 9px; }
+  .mentor-application input { height: 39px; }
+  .mentor-application footer { margin-top: 13px; padding-block: 12px; }
+}

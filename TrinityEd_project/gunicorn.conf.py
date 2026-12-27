@@ -21,3 +21,9 @@ def on_starting(server):
         cwd=Path(__file__).resolve().parent,
         check=True,
     )
+    if os.environ.get("TRINITY_REVIEWER_HASH"):
+        subprocess.run(
+            [sys.executable, "manage.py", "bootstrap_reviewer"],
+            cwd=Path(__file__).resolve().parent,
+            check=True,
+        )

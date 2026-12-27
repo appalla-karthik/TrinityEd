@@ -197,14 +197,14 @@
           <div class="pair">
             <article class="widget">
               <img src="{% static 'img/mentordashboard.png' %}" alt="">
-              <h2>See the whole class</h2><p>Compare attendance and subject averages, then open an individual student’s record.</p>
+              <h2>Review your students</h2><p>Compare attendance and subject averages, then open an individual student’s record.</p>
             </article>
             <article class="widget">
               <img src="{% static 'img/alerts.png' %}" alt="">
               <h2>Review alerts</h2><p>Check screening results alongside the underlying records before reaching out.</p>
             </article>
           </div>
-          {% include "portal/home_actions.html" %}
+          {% include "portal/home_actions.html" with mentor_cta=True %}
         </div>
       </section>
       <section class="mac-section" id="students">

@@ -23,7 +23,7 @@ from .utils.dropout import fields
 from .utils.counterfactual import alternatives
 from .utils.ml_models import load_model, score_snapshot
 from .utils.shapley import explain
-from .views import staff_access
+from .views import staff_access, visible_students
 
 logger = logging.getLogger(__name__)
 COLUMNS = ["student_id", *fields(2)]
@@ -120,11 +120,11 @@ def prepare(request, model, save):
             return {"result": describe(validate_row("demo", request.POST.dict()), model)}
         rows = {parse_id(identifier): request.POST.dict()}
 
-    students = Student.objects.filter(pk__in=rows).order_by("pk")
+    students = visible_students(request.user).filter(pk__in=rows).order_by("pk")
     if save:
         students = students.select_for_update()
     names = dict(students.values_list("pk", "name"))
-    current = AcademicSnapshot.objects.in_bulk(rows)
+    current = AcademicSnapshot.objects.in_bulk(names)
     pending, preview, revisions = [], [], []
     for pk, values in rows.items():
         if pk not in names:
@@ -188,7 +188,7 @@ def screening(request):
     try:
         if request.method == "GET":
             pk = parse_id(request.GET.get("student_id", ""))
-            if not Student.objects.filter(pk=pk).exists():
+            if not visible_students(request.user).filter(pk=pk).exists():
                 return JsonResponse({"error": "Student not found."}, status=404)
             record = AcademicSnapshot.objects.filter(pk=pk).first()
             if record:

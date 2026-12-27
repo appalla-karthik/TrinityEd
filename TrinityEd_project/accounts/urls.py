@@ -1,10 +1,18 @@
 from django.contrib.auth import views as auth
 from django.urls import path
+from django.views.generic import TemplateView
+from . import mentoring
 
 from .forms import NewPasswordForm, ResetRequestForm
 from .views import CustomLoginView, SignUpView, custom_logout, LogoutView
 
 urlpatterns = [
+    path("signup/mentor/", mentoring.mentor_signup, name="mentor_signup"),
+    path("signup/mentor/submitted/", TemplateView.as_view(template_name="accounts/submitted.html"),
+         name="mentor_submitted"),
+    path("mentoring/", mentoring.mentoring, name="mentoring"),
+    path("mentoring/review/<int:pk>/", mentoring.review, name="review_mentor"),
+    path("mentoring/assign/<int:pk>/", mentoring.assign, name="assign_mentor"),
     path("login/", CustomLoginView.as_view(), name="login"),
     path("signup/", SignUpView.as_view(), name="signup"),
     path("logout/", LogoutView, name="logout"),

@@ -16,7 +16,7 @@ from .models import AcademicSnapshot, RiskEvent, RiskOutcome, Student, Intervent
 from .monitoring import MIN_SAMPLE, drift, measures, observation, reference
 from .utils.dropout import fields
 from .utils.ml_models import load_model
-from .views import staff_access
+from .views import staff_access, visible_students
 
 
 def staff_only(view):
@@ -53,7 +53,7 @@ def timeline(request):
         if not models or any(not m.get("shap") for m in models.values()):
             return JsonResponse({"error": "Example unavailable."}, status=503)
         return JsonResponse(dict(events=example(models), labels=labels, demo=True))
-    if not key.isascii() or not key.isdecimal() or len(key)>19 or int(key)>=2**63 or not Student.objects.filter(pk=key).exists():
+    if not key.isascii() or not key.isdecimal() or len(key)>19 or int(key)>=2**63 or not visible_students(request.user).filter(pk=key).exists():
         return JsonResponse({"error": "Choose an existing student."}, status=400)
     events = list(RiskEvent.objects.filter(snapshot_id=key).order_by("pk").values(
         "id", "semester", "source", "recorded_at", "score", "version", "cutoff", "checks", "baseline",
@@ -70,7 +70,7 @@ def timeline(request):
 def outcome(request, pk):
     if pk >= 2**63:
         return JsonResponse({"error":"Unknown record."},status=400)
-    record = AcademicSnapshot.objects.select_for_update().filter(pk=pk).first()
+    record = AcademicSnapshot.objects.select_for_update().filter(pk=pk, student__in=visible_students(request.user)).first()
     if not record or not record.events.exists():
         return JsonResponse({"error": "A saved screening is required."}, status=400)
     if RiskOutcome.objects.filter(pk=pk).exists():
@@ -105,7 +105,7 @@ def monitor(request):
     if not ref:
         return JsonResponse({"error": "Monitoring reference missing or outdated. Rebuild with build_monitoring.py."}, status=503)
     term = ref["terms"][key]
-    all_events = RiskEvent.objects.filter(semester=int(key))
+    all_events = RiskEvent.objects.filter(semester=int(key), snapshot__student__in=visible_students(request.user))
     versions = list(all_events.values("version").annotate(first=Min("recorded_at"), last=Max("recorded_at"),
                     count=Count("pk"), students=Count("snapshot",distinct=True)).order_by("-last"))
     events = all_events.filter(version=version)

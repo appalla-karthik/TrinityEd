@@ -15,11 +15,11 @@ class User(AbstractUser):
     ROLE_CHOICES = [
         ('student', 'Student'),
         ('mentor', 'Mentor/Counselor'),
+        ('applicant', 'Mentor applicant'),
         ('admin', 'Admin'),
     ]
     
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
-    is_mentor = models.BooleanField(default=False, help_text="Designates whether this user is a mentor.")
     phone_number = models.CharField(max_length=15, blank=True, null=True)
     date_of_birth = models.DateField(blank=True, null=True)
     profile_picture = models.ImageField(
@@ -52,4 +52,20 @@ class User(AbstractUser):
     
     @property
     def is_admin_user(self):
-        return self.role == 'admin'
+        return self.is_superuser or self.role == 'admin'
+
+
+class MentorApplication(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pending"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="mentor_application")
+    institution = models.CharField(max_length=120)
+    department = models.CharField(max_length=100)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name="reviewed_applications")

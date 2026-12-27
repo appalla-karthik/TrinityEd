@@ -184,7 +184,7 @@
 
     for (const group of scope.querySelectorAll(".filterable")) {
       const search = group.querySelector("[type=search]");
-      const select = group.querySelector("select");
+      const select = group.querySelector("select:not([name=mentor])");
       const buttons = group.querySelectorAll("[data-filter]");
       function filter() {
         const category = select?.value || group.querySelector("[data-filter][aria-pressed=true]")?.dataset.filter;
@@ -192,7 +192,7 @@
         const rows = group.querySelectorAll("[data-record]");
         let matches = 0;
         for (const row of rows) {
-          row.hidden = (category && category !== row.dataset.record) || !row.textContent.toLowerCase().includes(query);
+          row.hidden = (category && category !== row.dataset.record) || !(row.dataset.search ?? row.textContent).toLowerCase().includes(query);
           if (!row.hidden) matches++;
         }
         group.querySelector(".no-match").hidden = !rows.length || matches > 0;

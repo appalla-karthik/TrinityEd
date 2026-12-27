@@ -5,7 +5,7 @@
 {% block panel %}
 <header class="app-heading">
   <span class="app-symbol" aria-hidden="true"><span class="material-icons">people</span></span>
-  <div><h1>Student directory</h1><p>{{ students|length }} student{{ students|length|pluralize }}</p></div>
+  <div><h1>{% if user.is_mentor %}My Students{% else %}Student directory{% endif %}</h1><p>{{ students|length }} student{{ students|length|pluralize }}</p></div>
 </header>
 <section class="widget filterable">
   <div class="panel-head"><h2>Students</h2><label class="find"><span class="material-icons" aria-hidden="true">search</span><input type="search" placeholder="Search students" aria-label="Search students"></label></div>
@@ -15,9 +15,9 @@
       <div><a href="{% url 'student' student.pk %}">{{ student.name }}</a>
         <p class="muted">{{ student.user.username }} · Year {{ student.year }} · ID {{ student.enrollment_no|default:student.pk }}</p>
       </div>
-      {% if user.role == 'mentor' or user.role == 'admin' %}<a class="secondary push" href="{% url 'mentor_dashboard' student.pk %}">Screening ›</a>{% endif %}
+      {% if user.role == 'mentor' or user.is_admin_user %}<a class="secondary push" href="{% url 'mentor_dashboard' student.pk %}">Screening ›</a>{% endif %}
     </article>
-  {% empty %}{% include "portal/empty.html" with message="No students yet" icon="group" %}{% endfor %}
+  {% empty %}{% include "portal/empty.html" with message="No students assigned yet" icon="group" %}{% endfor %}
   <p class="muted no-match" role="status" hidden>No matches. Try a different search.</p>
 </section>
 {% endblock %}

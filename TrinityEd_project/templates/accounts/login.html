@@ -7,4 +7,4 @@
   {% include "accounts/field.html" with field=form.password label="Password" %}
 {% endblock %}
 {% block submit %}Sign in{% endblock %}
-{% block footer %}New to TrinityEd? <a href="{% url 'signup' %}">Create an account</a>{% endblock %}
+{% block footer %}New to TrinityEd? <a href="{% url 'signup' %}">Create an account</a> &middot; <a href="{% url 'mentor_signup' %}">Apply as a mentor</a>{% endblock %}

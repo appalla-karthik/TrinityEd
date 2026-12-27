@@ -24,8 +24,17 @@
     <p class="eyebrow">Mentor overview · <time id="mentorDate">{% now "l, F j" %}</time></p>
     <h1>{% if student %}{{ student.name }}{% else %}Welcome back, {{ user.first_name|default:user.username }}{% endif %}</h1>
   </div>
-  <a class="glass-edit" href="{% url 'student_list' %}">Student directory ›</a>
+  <a class="glass-edit" href="{% url 'student_list' %}">{% if user.is_admin_user %}Student directory{% else %}My Students{% endif %} ›</a>
 </header>
+{% if user.is_admin_user %}
+<section class="widget screen-launch">
+  <span class="screen-mark material-icons" aria-hidden="true">supervisor_account</span>
+  <div><h2>Mentor management</h2><p>{{ pending_count }} awaiting review &middot; {{ unassigned_count }} students without a mentor</p></div>
+  <a class="primary push" href="{% url 'mentoring' %}">Manage mentors</a>
+</section>
+{% elif not total_students %}
+<section class="widget"><h2>No students assigned yet</h2><p>Your administrator assigns students. They will appear here and in My Students.</p></section>
+{% endif %}
 <section class="widget screen-launch">
   <span class="screen-mark material-icons" aria-hidden="true">insights</span>
   <div><h2>Dropout screening</h2><p>{{ assessed_count }} of {{ total_students }} assessed · Individual SHAP explanations</p></div>

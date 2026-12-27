@@ -16,7 +16,7 @@ from django.db.models import Avg
 from datetime import timedelta
 from django.http import JsonResponse
 from django.contrib import messages
-from accounts.models import User
+from accounts.models import MentorApplication, User
 from django.http import HttpResponseForbidden
 from TrinityEd_app.utils.ml_models import assess, load_model
 from TrinityEd_app.models import Fee, Alert, CounsellingSession, Progress, Student, Attendance, Performance
@@ -33,7 +33,11 @@ def staff_access(user):
 
 def visible_students(user):
     students = Student.objects.select_related("user", "academic_snapshot")
-    return students if staff_access(user) else students.filter(user=user)
+    if user.is_admin_user:
+        return students
+    if user.is_mentor:
+        return students.filter(mentor=user)
+    return students.filter(user=user) if user.is_student else students.none()
 
 
 @login_required
@@ -104,7 +108,7 @@ def home(request):
 def mentor_dashboard(request, student_id=None):
     if not staff_access(request.user):
         return HttpResponseForbidden()
-    students = Student.objects.select_related("user", "academic_snapshot").order_by("pk")
+    students = visible_students(request.user).order_by("pk")
     student = None
     if student_id is not None:
         students = students.filter(pk=student_id)
@@ -114,7 +118,8 @@ def mentor_dashboard(request, student_id=None):
     risk_data = [assess(item, model) for item in students]
     total_students = len(risk_data)
     at_risk = sum(row["flagged"] for row in risk_data)
-    alerts_sent = Alert.objects.count() if not student else Alert.objects.filter(student=student).count()
+    alerts = Alert.objects.filter(student__in=students).order_by("-timestamp")
+    alerts_sent = alerts.count()
 
     attendance_records = list(
         Attendance.objects.filter(student__in=students).values("date")
@@ -130,9 +135,6 @@ def mentor_dashboard(request, student_id=None):
         for sub in performance_subjects
     ] if subjects else [0] * len(performance_subjects)
 
-    alerts = Alert.objects.order_by("-timestamp")
-    if student:
-        alerts = alerts.filter(student=student)
     distribution = {key: 0 for key in ("Very_High", "High", "Medium", "Low", "Very_Low")}
     for row in risk_data:
         if row["risk_score"] is not None:
@@ -157,6 +159,8 @@ def mentor_dashboard(request, student_id=None):
     context = {
         "student": student,
         "screening_form": ScreeningForm(),
+        "pending_count": MentorApplication.objects.filter(status="pending").count() if request.user.is_admin_user else 0,
+        "unassigned_count": Student.objects.filter(mentor=None).count() if request.user.is_admin_user else 0,
         "assessed_count": sum(distribution.values()),
         "total_students": total_students,
         "at_risk": at_risk,
@@ -258,7 +262,7 @@ def performance_view(request):
 def alerts_view(request):
     if not staff_access(request.user):
         return HttpResponseForbidden()
-    alerts_list = Alert.objects.filter(is_read=False).order_by('-timestamp')
+    alerts_list = Alert.objects.filter(is_read=False, student__in=visible_students(request.user)).order_by('-timestamp')
     context = {"alerts": alerts_list}
     logger.debug(f"Alerts view context: {context}")
     return render(request, "alerts.html", context)
@@ -276,7 +280,7 @@ def mark_alert_read(request):
             raise ValueError
     except (ValueError, AttributeError):
         return JsonResponse({"status": "error"}, status=400)
-    updated = Alert.objects.filter(pk__in=ids, is_read=False).update(is_read=True)
+    updated = Alert.objects.filter(pk__in=ids, is_read=False, student__in=visible_students(request.user)).update(is_read=True)
     return JsonResponse({"status": "success", "updated": updated})
 
 
@@ -285,13 +289,13 @@ def mark_alert_read(request):
 @xframe_options_sameorigin
 def student(request, student_id):
     try:
-        student_obj = Student.objects.select_related('user').get(id=student_id)
+        student_obj = Student.objects.select_related('user', 'mentor').get(id=student_id)
     except Student.DoesNotExist:
         messages.error(request, f"Student with ID {student_id} not found.")
         logger.warning(f"Student {student_id} not found")
         return redirect('student_list')
 
-    if not staff_access(request.user) and student_obj.user_id != request.user.pk:
+    if not visible_students(request.user).filter(pk=student_obj.pk).exists():
         return HttpResponseForbidden()
     gpa = float(student_obj.average_score or 0)
     gpa_out_of_10 = min(round(gpa, 2), 10.0) if gpa else 0.0
@@ -321,6 +325,7 @@ def student(request, student_id):
     }
     context = {
         "student_name": name,
+        "assigned_mentor": student_obj.mentor if student_obj.mentor and student_obj.mentor.is_active and student_obj.mentor.is_mentor else None,
         "first_name": name.split()[0],
         "initials": "".join(part[0].upper() for part in name.split()[:2]),
         "own_dashboard": student_obj.user_id == request.user.pk,
@@ -441,7 +446,7 @@ def counselling(request):
         logger.warning(f"No student data found for user {request.user.username}")
         return redirect('home')
 
-    mentors = User.objects.filter(role='mentor')
+    mentors = User.objects.filter(role='mentor', is_active=True, pk=student.mentor_id)
 
     if request.method == "POST":
         name = request.POST.get('name')
@@ -454,7 +459,7 @@ def counselling(request):
             logger.warning(f"Incomplete form data for counselling session by {request.user.username}")
         else:
             try:
-                mentor = User.objects.get(id=mentor_id, role='mentor') if mentor_id else None
+                mentor = mentors.get(pk=mentor_id)
                 scheduled_time_dt = timezone.datetime.strptime(scheduled_time, '%Y-%m-%dT%H:%M')
                 if settings.USE_TZ:
                     scheduled_time_dt = timezone.make_aware(scheduled_time_dt)
@@ -567,7 +572,7 @@ def resources(request):
 @login_required
 def edit_profile(request, student_id):
     student = get_object_or_404(Student, id=student_id)
-    if not staff_access(request.user) and student.user_id != request.user.pk:
+    if not visible_students(request.user).filter(pk=student.pk).exists():
         return HttpResponseForbidden()
 
     if request.method == "POST":
@@ -584,13 +589,13 @@ def edit_profile(request, student_id):
 
             # Update email if user exists
             email = request.POST.get("email")
-            if email and student.user:
+            if email and student.user and (request.user.is_admin_user or student.user_id == request.user.pk):
                 student.user.email = email
                 student.user.save()
                 logger.info(f"Updated email for user {student.user.username} to {email}")
 
             # Save student changes
-            student.save()
+            student.save(update_fields=["name", "phone", "grade", "area_of_interest", "need_counselling"])
             logger.info(f"Updated profile for student {student.id} ({student.name})")
             messages.success(request, "Profile updated successfully!")
             return redirect("student", student_id=student.id)
