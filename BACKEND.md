@@ -54,6 +54,14 @@ Use TrinityEd_project/.env.local or process environment variables. Keep secrets 
 
 Earlier commits include an environment file, a database and backups. These files are excluded from the current checkout. Rotate previously committed credentials and review historical data and uploads before sharing or deploying. Untracking files does not erase older commits.
 
+### Render demo
+
+Use `TrinityEd_project` as the service root so Gunicorn loads `gunicorn.conf.py`. Run `pip install -r requirements.txt && python manage.py collectstatic --noinput` during the build. Start the service with `gunicorn TrinityEd_project.wsgi:application --bind 0.0.0.0:$PORT --timeout 60`.
+
+On Render, Gunicorn runs `python manage.py migrate --noinput` before starting workers. A failed migration stops startup. Debug mode defaults to off. Set a stable `DJANGO_SECRET_KEY` in Render to keep signatures valid across restarts. Otherwise the workers share a temporary key for that Gunicorn process.
+
+The free service uses ephemeral SQLite storage. Restarts, spin-downs and deploys can erase accounts and uploads. Migrations recreate the schema only. Use persistent storage before collecting real student data.
+
 ## UCI dropout benchmark
 
 Source [Predict Students' Dropout and Academic Success](https://doi.org/10.24432/C5MC89), UCI Machine Learning Repository, CC BY 4.0. Download the original archive from the repository root if absent, then run the separate benchmark.

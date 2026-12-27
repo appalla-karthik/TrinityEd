@@ -27,6 +27,21 @@ class AccountWindowTests(TestCase):
         })
         self.assertRedirects(response, target)
 
+    def test_expired_session_shows_sign_in_and_allows_logout(self):
+        self.client.cookies["sessionid"] = "x" * 32
+        home = self.client.get(reverse("home"))
+        self.assertContains(home, "Sign in")
+        self.assertContains(home, "Create account")
+        self.assertNotContains(home, "Sign out")
+        self.assertRedirects(self.client.get(reverse("logout")), reverse("login"))
+
+    def test_session_is_cleared_on_logout(self):
+        user = User.objects.create_user("local_student")
+        self.client.force_login(user)
+        self.assertContains(self.client.get(reverse("home")), "Open dashboard")
+        self.assertRedirects(self.client.get(reverse("logout")), reverse("login"))
+        self.assertContains(self.client.get(reverse("home")), "Sign in")
+
     def test_inline_errors(self):
         response = self.client.post(reverse("signup"), {**self.data, "password2": "mismatch"})
         self.assertContains(response, "id_password2_error")

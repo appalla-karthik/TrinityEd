@@ -13,9 +13,16 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env.local")
-DEBUG = os.getenv("DJANGO_DEBUG", "1") == "1"
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or (get_random_secret_key() if DEBUG else "")
+ON_RENDER = os.getenv("RENDER") == "true"
+DEBUG = os.getenv("DJANGO_DEBUG", "0" if ON_RENDER else "1") == "1"
+# Render build commands also load settings before Gunicorn starts.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY") or (get_random_secret_key() if DEBUG or ON_RENDER else "")
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1],trinityed.onrender.com").split(",")
+
+if ON_RENDER:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    CSRF_TRUSTED_ORIGINS = ["https://trinityed.onrender.com"]
 
 INSTALLED_APPS = [
     'jazzmin',
